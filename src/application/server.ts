@@ -29,8 +29,8 @@ import { UserCreatedConsumer } from '../domains/v1/users/consumers/user-created-
     await rabbitMQServer.setupConsumers([userCreatedConsumer]);
 
     const server = new ExpressServerAdapter();
-    await server.setupRoutes(expressConfigRoutes);
     server.setupMiddlewares([ContentTypeMiddleware]);
+    await server.setupRoutes(expressConfigRoutes);
     server.setupErrorHandlers();
     server.startServer(PORT);
   } catch (error) {
