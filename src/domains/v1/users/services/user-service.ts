@@ -38,7 +38,7 @@ export class UserService extends Service<User> {
   }
 
   public async assignProfileToUsersWithoutProfiles(profileId: string): Promise<number> {
-    return this.userRepository.assignProfileToUsersWithoutProfiles(profileId);
+    return this.repository.updateMany({ profiles: null }, { profiles: [profileId] });
   }
 
   public async register(user: User): Promise<Result<User>> {

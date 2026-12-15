@@ -4,5 +4,4 @@ import { Profile } from '../entities';
 
 export interface ProfileRepository extends Repository<Profile> {
   listByIds(ids: Identificator[]): Promise<Result<Profile>[]>;
-  upsertSystemProfile(profile: Profile): Promise<Result<Profile>>;
 }

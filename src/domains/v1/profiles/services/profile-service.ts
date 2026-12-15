@@ -92,14 +92,23 @@ export class ProfileService extends Service<Profile> {
 
   public async syncSystemProfile(definition: SystemProfileDefinition): Promise<Result<Profile>> {
     this.ensureKnownPermissions(definition.permissions);
-    const profile = Profile.create({ ...definition, isSystem: true });
 
     const existing = await this.findByKeyWithDeleted(definition.key);
-    if (existing && !existing.isSystem) {
+    if (!existing) {
+      return this.repository.create(Profile.create({ ...definition, isSystem: true }));
+    }
+    if (!existing.isSystem) {
       throw new ConflictError(`${ProfilesErrorMessages.systemKeyTaken}: ${definition.key}`);
     }
 
-    return this.profileRepository.upsertSystemProfile(profile);
+    await this.repository.restore(existing.id);
+
+    const changes = existing.syncWith(definition);
+    if (!Object.keys(changes).length) {
+      return existing;
+    }
+
+    return this.repository.update(existing.id, changes);
   }
 
   public async findByKeyWithDeleted(key: string): Promise<Result<Profile> | null> {

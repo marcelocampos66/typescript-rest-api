@@ -1,6 +1,4 @@
-import { ClientSession } from 'mongoose';
 import { injectable } from '../../../../core/dependency-injection';
-import contextStorage from '../../../../core/context/context-storage';
 import { Identificator } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { User } from '../../../../domains/v1/users/entities';
@@ -31,20 +29,6 @@ export class MongoUserRepository extends MongoRepository<User> implements UserRe
 
   async findByEmailWithPassword(email: string): Promise<Result<User> | null> {
     return this.findOne({ filters: { email }, select: '+password' });
-  }
-
-  async assignProfileToUsersWithoutProfiles(profileId: Identificator): Promise<number> {
-    const store = contextStorage.getStore() as { session?: ClientSession };
-
-    const result = await this.model
-      .updateMany(
-        { profiles: { $exists: false } },
-        { $set: { profiles: [profileId], updatedAt: new Date() } },
-        { session: store?.session || null },
-      )
-      .exec();
-
-    return result.modifiedCount;
   }
 
   async create(props: User): Promise<Result<User>> {

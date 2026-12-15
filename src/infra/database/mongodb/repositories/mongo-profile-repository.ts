@@ -1,6 +1,4 @@
-import { ClientSession } from 'mongoose';
 import { injectable } from '../../../../core/dependency-injection';
-import contextStorage from '../../../../core/context/context-storage';
 import { Identificator } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { Profile } from '../../../../domains/v1/profiles/entities';
@@ -26,30 +24,5 @@ export class MongoProfileRepository extends MongoRepository<Profile> implements 
     }
 
     return this.list({ filters: { _id: { $in: ids } } });
-  }
-
-  async upsertSystemProfile(profile: Profile): Promise<Result<Profile>> {
-    const store = contextStorage.getStore() as { session?: ClientSession };
-
-    const document = await this.model
-      .findOneAndUpdate(
-        { key: profile.key, isSystem: true },
-        {
-          $set: {
-            name: profile.name,
-            description: profile.description,
-            permissions: profile.permissions,
-            deleted: false,
-            updatedAt: new Date(),
-          },
-          $setOnInsert: { key: profile.key, isSystem: true, createdAt: new Date() },
-          $unset: { deletedAt: 1 },
-        },
-        { upsert: true, new: true, session: store?.session || null },
-      )
-      .lean()
-      .exec();
-
-    return this.toDomain(document as never);
   }
 }

@@ -91,6 +91,24 @@ export class Profile extends Entity {
     return differences;
   }
 
+  syncWith(definition: SystemProfileDefinition): ProfileChanges {
+    const differences = this.differencesFrom(definition);
+
+    const applied: ProfileChanges = {};
+    if (differences.includes('name')) {
+      Profile.assertName(definition.name);
+      this.name = applied.name = definition.name;
+    }
+    if (differences.includes('description')) {
+      this.description = applied.description = definition.description;
+    }
+    if (differences.includes('permissions')) {
+      this.permissions = applied.permissions = [...new Set(definition.permissions)];
+    }
+
+    return applied;
+  }
+
   ensureRemovable(): void {
     this.ensureEditable();
   }
