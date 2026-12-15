@@ -15,4 +15,6 @@ export const ENCRYPTION_KEY = (env.ENCRYPTION_KEY || '');
 export const IV_STRING = (env.IV_STRING || '');
 export const HTTP_CLIENT_TIMEOUT = Number(env.HTTP_CLIENT_TIMEOUT || 10000);
 export const VIA_CEP_BASE_URL = env.VIA_CEP_BASE_URL || '';
+export const ACCESS_TOKEN_TTL_SECONDS = Number(env.ACCESS_TOKEN_TTL_SECONDS || 600);
+export const REFRESH_TOKEN_TTL_SECONDS = Number(env.REFRESH_TOKEN_TTL_SECONDS || 2592000);
 export const PERMISSIONS_CACHE_TTL_MS = Number(env.PERMISSIONS_CACHE_TTL_MS || 60000);

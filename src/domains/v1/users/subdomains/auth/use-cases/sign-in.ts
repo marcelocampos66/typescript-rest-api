@@ -5,27 +5,20 @@ import {
   CryptographyContainerInstanceTokens,
 } from '../../../../../../core/dependency-injection/tokens';
 import { UnauthorizedError } from '../../../../../../core/errors';
-import { Crypto, JwtCrypto } from '../../../../../../data/protocols/cryptography';
+import { Crypto } from '../../../../../../data/protocols/cryptography';
 import { UserService } from '../../../services';
+import { SessionCredentials, SessionService } from '../services';
 import { AuthErrorMessages } from '../helpers/enums';
 
 const PASSWORD_PLACEHOLDER = 'no-user-placeholder';
 
 @injectable()
 export class SignIn implements UseCase<SignIn.Input, SignIn.Output> {
-  private readonly userService: UserService;
-  private readonly crypto: Crypto;
-  private readonly jwtCrypto: JwtCrypto;
-
   constructor(
-    @inject(ContainerInstanceTokens.USER_SERVICE_V1) userService: UserService,
-    @inject(CryptographyContainerInstanceTokens.CRYPTO_HELPER) crypto: Crypto,
-    @inject(CryptographyContainerInstanceTokens.JWT_CRYPTO_HELPER) jwtCrypto: JwtCrypto,
-  ) {
-    this.userService = userService;
-    this.crypto = crypto;
-    this.jwtCrypto = jwtCrypto;
-  }
+    @inject(ContainerInstanceTokens.USER_SERVICE_V1) private readonly userService: UserService,
+    @inject(ContainerInstanceTokens.SESSION_SERVICE_V1) private readonly sessionService: SessionService,
+    @inject(CryptographyContainerInstanceTokens.CRYPTO_HELPER) private readonly crypto: Crypto,
+  ) {}
 
   async execute({ email, password }: SignIn.Input): Promise<SignIn.Output> {
     const user = await this.userService.findByEmailWithPassword(email);
@@ -35,13 +28,7 @@ export class SignIn implements UseCase<SignIn.Input, SignIn.Output> {
       throw new UnauthorizedError(AuthErrorMessages.invalidCredentials);
     }
 
-    const payload: TokenPayload = {
-      id: String(user.id),
-      email: user.email,
-    };
-    const accessToken = await this.jwtCrypto.encrypt(payload);
-
-    return { accessToken };
+    return this.sessionService.open(String(user.id));
   }
 }
 
@@ -51,7 +38,5 @@ declare namespace SignIn {
     password: string;
   }
 
-  type Output = {
-    accessToken: string;
-  }
+  type Output = SessionCredentials;
 }

@@ -2,13 +2,15 @@ import { container } from '../../../core/dependency-injection';
 import { PermissionCatalog } from '../../../core/authorization';
 import { USERS_PERMISSIONS } from '../../../domains/v1/users/authorization/permissions';
 import { PROFILES_PERMISSIONS } from '../../../domains/v1/profiles/authorization/permissions';
-import { AuthorizationInstanceTokens, ContainerInstanceTokens, UseCasesInstanceTokens } from '../../../core/dependency-injection/tokens';
+import { AuthorizationInstanceTokens, ConfigInstanceTokens, ContainerInstanceTokens, UseCasesInstanceTokens } from '../../../core/dependency-injection/tokens';
 import { PermissionResolver } from '../../../core/protocols';
 import { UserController } from '../../../domains/v1/users/controllers';
 import { UserService } from '../../../domains/v1/users/services';
-import { AssignProfiles, CreateUser, GrantAdmin, MigrateUsersWithoutProfiles, SignUp } from '../../../domains/v1/users/use-cases';
+import { AssignProfiles, CreateUser, DisableUser, GrantAdmin, MigrateUsersWithoutProfiles, SignUp, UpdateUser } from '../../../domains/v1/users/use-cases';
 import { AuthController } from '../../../domains/v1/users/subdomains/auth/controllers';
-import { SignIn } from '../../../domains/v1/users/subdomains/auth/use-cases';
+import { RefreshSession, SignIn, SignOut, SignOutEverywhere } from '../../../domains/v1/users/subdomains/auth/use-cases';
+import { SessionService } from '../../../domains/v1/users/subdomains/auth/services';
+import { REFRESH_TOKEN_TTL_SECONDS } from '../../config/env';
 import { ProfileController } from '../../../domains/v1/profiles/controllers';
 import { ProfilePermissionResolver, ProfileService } from '../../../domains/v1/profiles/services';
 import { SyncSystemProfiles, VerifySystemProfiles } from '../../../domains/v1/profiles/use-cases';
@@ -26,9 +28,16 @@ export const registerDomainModule = () => {
   container.register<AssignProfiles>(UseCasesInstanceTokens.ASSIGN_PROFILES, AssignProfiles);
   container.register<MigrateUsersWithoutProfiles>(UseCasesInstanceTokens.MIGRATE_USERS_WITHOUT_PROFILES, MigrateUsersWithoutProfiles);
   container.register<GrantAdmin>(UseCasesInstanceTokens.GRANT_ADMIN, GrantAdmin);
+  container.register<UpdateUser>(UseCasesInstanceTokens.UPDATE_USER, UpdateUser);
+  container.register<DisableUser>(UseCasesInstanceTokens.DISABLE_USER, DisableUser);
 
   // Auth
+  container.registerInstance<number>(ConfigInstanceTokens.REFRESH_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS);
+  container.register<SessionService>(ContainerInstanceTokens.SESSION_SERVICE_V1, SessionService);
   container.register<SignIn>(UseCasesInstanceTokens.SIGN_IN, SignIn);
+  container.register<RefreshSession>(UseCasesInstanceTokens.REFRESH_SESSION, RefreshSession);
+  container.register<SignOut>(UseCasesInstanceTokens.SIGN_OUT, SignOut);
+  container.register<SignOutEverywhere>(UseCasesInstanceTokens.SIGN_OUT_EVERYWHERE, SignOutEverywhere);
   container.register<AuthController>(ContainerInstanceTokens.AUTH_CONTROLLER_V1, AuthController);
 
   container.register<ProfileService>(ContainerInstanceTokens.PROFILE_SERVICE_V1, ProfileService);

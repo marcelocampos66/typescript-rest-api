@@ -3,5 +3,7 @@ export interface JwtCrypto {
 
   decrypt(token: string): Promise<Payload>;
 
-  decode(token: string): Promise<TokenPayload>
+  decode(token: string): Promise<TokenPayload>;
+
+  getExpiresIn(): number;
 }

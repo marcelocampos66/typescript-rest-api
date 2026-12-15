@@ -1,11 +1,11 @@
 export enum JwtCryptoTokens {
   DEFAULT_ALGORITHM = 'HS256',
-  DEFAULT_TOKEN_EXPIRY_TIME = '12h',
 }
 
 export enum AuthMiddlewareErrors {
   MISSING_AUTH_TOKEN = 'missing auth token',
   JWT_MALFORMED= 'jwt malformed',
+  OUTDATED_TOKEN = 'outdated token, sign in again',
 }
 
 export enum AuthorizationMiddlewareErrors {

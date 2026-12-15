@@ -30,8 +30,11 @@ export class AuthMiddleware implements Middleware {
       if (!payload) {
         return httpResponse(HttpStatusCode.UNAUTHORIZED, { message: AuthMiddlewareErrors.JWT_MALFORMED });
       }
+      if (!payload.id || !payload.sid) {
+        return httpResponse(HttpStatusCode.UNAUTHORIZED, { message: AuthMiddlewareErrors.OUTDATED_TOKEN });
+      }
 
-      return httpResponse(HttpStatusCode.OK, { accessToken: request.accessToken, auth: payload });
+      return httpResponse(HttpStatusCode.OK, { accessToken: request.accessToken, auth: { id: payload.id, sid: payload.sid } });
     } catch (error) {
       throw new UnauthorizedError(error.message);
     }

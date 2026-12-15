@@ -1,6 +1,7 @@
 export enum CryptographyContainerInstanceTokens {
   CRYPTO_HELPER = 'CryptoHelper',
   JWT_CRYPTO_HELPER = 'JwtCryptoHelper',
+  SECURE_TOKEN = 'SecureToken',
 }
 
 export enum ContainerInstanceTokens {
@@ -11,6 +12,8 @@ export enum ContainerInstanceTokens {
   PROFILE_CONTROLLER_V1 = 'ProfileControllerV1',
   PROFILE_SERVICE_V1 = 'ProfileServiceV1',
   PROFILE_REPOSITORY_V1 = 'ProfileRepositoryV1',
+  SESSION_SERVICE_V1 = 'SessionServiceV1',
+  SESSION_REPOSITORY_V1 = 'SessionRepositoryV1',
 }
 
 export enum UseCasesInstanceTokens {
@@ -22,6 +25,11 @@ export enum UseCasesInstanceTokens {
   VERIFY_SYSTEM_PROFILES = 'VerifySystemProfiles',
   MIGRATE_USERS_WITHOUT_PROFILES = 'MigrateUsersWithoutProfiles',
   GRANT_ADMIN = 'GrantAdmin',
+  REFRESH_SESSION = 'RefreshSession',
+  SIGN_OUT = 'SignOut',
+  SIGN_OUT_EVERYWHERE = 'SignOutEverywhere',
+  DISABLE_USER = 'DisableUser',
+  UPDATE_USER = 'UpdateUser',
 }
 
 export enum MiddlewareInstanceTokens {
@@ -62,4 +70,8 @@ export enum HttpClientInstanceTokens {
 
 export enum ExternalServiceInstanceTokens {
   VIA_CEP_ADDRESS_LOOKUP_SERVICE = 'ViaCepAddressLookupService',
+}
+
+export enum ConfigInstanceTokens {
+  REFRESH_TOKEN_TTL_SECONDS = 'RefreshTokenTtlSeconds',
 }
