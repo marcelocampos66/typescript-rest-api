@@ -1,12 +1,11 @@
-import { RouteHandler } from '../../../../../../core/protocols';
+import { RouteConfig } from '../../../../../../core/protocols';
 import { injectable, inject } from '../../../../../../core/dependency-injection';
-import { expressRouteAdapter, expressMiddlewareAdapter } from '../../../../../../application/adapters';
 import { AuthController } from '../controllers';
 import { RequestValidatorMiddleware } from '../../../../../../core/middlewares';
-import { Routes } from '../../../../../../core/base';
+import { Routes, use } from '../../../../../../core/base';
 import { Post } from '../../../../../../core/decorators';
 import { ContainerInstanceTokens, MiddlewareInstanceTokens } from '../../../../../../core/dependency-injection/tokens';
-import { authRequestValidator } from '../validators';
+import { authRequestSchema } from '../validators';
 
 @injectable()
 export class AuthRoutes extends Routes {
@@ -18,11 +17,13 @@ export class AuthRoutes extends Routes {
   }
 
   @Post('/auth')
-  public auth(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, authRequestValidator),
-      expressRouteAdapter(this.controller.auth),
-    ];
+  public auth(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.requestValidatorMiddleware, authRequestSchema),
+      ],
+      controller: this.controller.auth,
+    };
   }
 }
 

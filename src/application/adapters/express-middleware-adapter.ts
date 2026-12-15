@@ -1,13 +1,14 @@
 import { Request, Response, NextFunction } from 'express'
-import { HttpResponse, Middleware } from '../../core/protocols';
+import { HttpResponse, Middleware, MiddlewareArgs } from '../../core/protocols';
 import { HttpStatusCode } from '../../core/helpers/http';
 
-export const expressMiddlewareAdapter = (middleware: Middleware, ...args: unknown[]) => {
+export const expressMiddlewareAdapter = <M extends Middleware>(middleware: M, ...args: MiddlewareArgs<M>) => {
   return async (request: Request, response: Response, next: NextFunction) => {
     try {
       const httpRequest = {
         accessToken: request.headers?.['authorization'],
         ...(request.headers || {}),
+        ...(request.auth && { auth: request.auth }),
         ...(request.body && { body: request.body }),
         ...(request.params && { params: request.params }),
         ...(request.query && { query: request.query }),

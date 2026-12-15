@@ -5,26 +5,33 @@ import { UserService } from '../services';
 import { ContainerInstanceTokens, UseCasesInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { HttpStatusCode } from '../../../../core/helpers/http';
 import { UsersErrorMessages } from '../helpers/enums';
-import { SignUp } from '../use-cases';
+import { AssignProfiles, CreateUser, SignUp } from '../use-cases';
 
 @injectable()
 export class UserController extends Controller {
   private readonly userService: UserService;
   private readonly singUp: SignUp;
+  private readonly createUserUseCase: CreateUser;
+  private readonly assignProfilesUseCase: AssignProfiles;
 
   constructor(
     @inject(ContainerInstanceTokens.USER_SERVICE_V1) userService: UserService,
     @inject(UseCasesInstanceTokens.SIGN_UP) singUp: SignUp,
+    @inject(UseCasesInstanceTokens.CREATE_USER) createUserUseCase: CreateUser,
+    @inject(UseCasesInstanceTokens.ASSIGN_PROFILES) assignProfilesUseCase: AssignProfiles,
   ) {
     super();
     this.userService = userService;
     this.singUp = singUp;
+    this.createUserUseCase = createUserUseCase;
+    this.assignProfilesUseCase = assignProfilesUseCase;
   }
 
   @bind
   public async signup(request: UserController.CreateUserRequest) {
     try {
-      const user = await this.singUp.execute(request);
+      const { name, email, password, passwordConfirmation, cep } = request;
+      const user = await this.singUp.execute({ name, email, password, passwordConfirmation, cep });
 
       return this.httpResponse(HttpStatusCode.CREATED, user);
     } catch (error) {
@@ -36,7 +43,7 @@ export class UserController extends Controller {
   public async createUser(request: UserController.CreateUserRequest) {
     try {
       const { name, email, password }  = request;
-      const user = await this.userService.createUser({ name, email, password });
+      const user = await this.createUserUseCase.execute({ name, email, password });
 
       return this.httpResponse(HttpStatusCode.CREATED, user);
     } catch (error) {
@@ -77,7 +84,34 @@ export class UserController extends Controller {
   public async updateProfile(request: UserController.UpdateUserRequest) {
     try {
       const { auth, name, email, password } = request;
-      await this.userService.updateProfile(auth.id, { name, email, password });
+      await this.userService.updateUser(auth.id, { name, email, password });
+
+      return this.httpResponse(HttpStatusCode.NO_CONTENT, null);
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  @bind
+  public async assignProfiles(request: UserController.AssignProfilesRequest) {
+    try {
+      const { userId, profiles } = request;
+      const user = await this.assignProfilesUseCase.execute({ userId, profileIds: profiles });
+
+      return this.httpResponse(HttpStatusCode.OK, user);
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  @bind
+  public async disable(request: UserController.DisableUserRequest) {
+    try {
+      const { userId } = request;
+      const user = await this.userService.disable(userId);
+      if (!user) {
+        return this.httpResponse(HttpStatusCode.NOT_FOUND, { message: UsersErrorMessages.notFound })
+      }
 
       return this.httpResponse(HttpStatusCode.NO_CONTENT, null);
     } catch (error) {
@@ -92,6 +126,12 @@ declare namespace UserController {
     email: string;
     password: string;
     passwordConfirmation: string;
+    cep?: string;
+  }
+
+  export interface AssignProfilesRequest {
+    userId: string;
+    profiles: string[];
   }
 
   export interface FindUserByIdRequest {
@@ -100,8 +140,12 @@ declare namespace UserController {
 
   export interface UpdateUserRequest {
     auth: Payload;
-    name: string;
-    email: string;
-    password: string;
+    name?: string;
+    email?: string;
+    password?: string;
+  }
+
+  export interface DisableUserRequest {
+    userId: string;
   }
 }

@@ -1,77 +1,119 @@
-import { RouteHandler } from '../../../../core/protocols';
+import { RouteConfig } from '../../../../core/protocols';
 import { injectable, inject } from '../../../../core/dependency-injection';
 import { UserController } from '../controllers';
-import { expressRouteAdapter, expressMiddlewareAdapter } from '../../../../application/adapters';
-import { AuthMiddleware, RequestValidatorMiddleware } from '../../../../core/middlewares';
-import { Routes } from '../../../../core/base';
-import { Get, Post, Put } from '../../../../core/decorators';
+import { AuthMiddleware, AuthorizationMiddleware, RequestValidatorMiddleware } from '../../../../core/middlewares';
+import { Routes, use } from '../../../../core/base';
+import { Get, Post, Put, Delete } from '../../../../core/decorators';
 import {
-  getUserByIdRequestValidator,
-  userRegisterRequestValidator,
-  userUpdateRequestValidator,
-  getUsersRequestValidator
+  getUserByIdRequestSchema,
+  createUserRequestSchema,
+  signUpRequestSchema,
+  userUpdateRequestSchema,
+  getUsersRequestSchema,
+  assignProfilesRequestSchema,
+  disableUserRequestSchema,
 } from '../validators';
 import { ContainerInstanceTokens, MiddlewareInstanceTokens } from '../../../../core/dependency-injection/tokens';
-import { ClientProviders } from "../../../../data/protocols/database";
+import { UsersPermission } from '../authorization/permissions';
 
 @injectable()
 export class UsersRoutes extends Routes {
   constructor(
     @inject(ContainerInstanceTokens.USER_CONTROLLER_V1) private readonly controller: UserController,
     @inject(MiddlewareInstanceTokens.AUTH) private readonly authMiddleware: AuthMiddleware,
+    @inject(MiddlewareInstanceTokens.AUTHORIZATION) private readonly authorizationMiddleware: AuthorizationMiddleware<UsersPermission>,
     @inject(MiddlewareInstanceTokens.REQUEST_VALIDATOR) private readonly requestValidatorMiddleware: RequestValidatorMiddleware,
   ) {
     super();
   }
 
   @Post('/users/sign-up')
-  public signUp(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, userRegisterRequestValidator),
-      expressRouteAdapter(this.controller.signup),
-    ];
+  public signUp(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.requestValidatorMiddleware, signUpRequestSchema),
+      ],
+      controller: this.controller.signup,
+    };
   }
 
   @Post('/users')
-  public createUser(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.authMiddleware),
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, userRegisterRequestValidator),
-      expressRouteAdapter(this.controller.createUser, { transactional: true, clientProvider: ClientProviders.MONGODB }),
-    ];
+  public createUser(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.authorizationMiddleware, ['users:create']),
+        use(this.requestValidatorMiddleware, createUserRequestSchema),
+      ],
+      controller: this.controller.createUser,
+      options: { transactional: true },
+    };
   }
 
   @Get('/users')
-  public listUsers(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.authMiddleware),
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, getUsersRequestValidator),
-      expressRouteAdapter(this.controller.listUsers, {
+  public listUsers(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.authorizationMiddleware, ['users:read']),
+        use(this.requestValidatorMiddleware, getUsersRequestSchema),
+      ],
+      controller: this.controller.listUsers,
+      options: {
         cache: {
           maxAge: 60,
-          type: 'public',
-          revalidate: 'no-revalidate'
-        }
-      }),
-    ];
+          type: 'private',
+          revalidate: 'no-revalidate',
+        },
+      },
+    };
   }
 
   @Get('/users/:userId')
-  public findUserById(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.authMiddleware),
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, getUserByIdRequestValidator),
-      expressRouteAdapter(this.controller.findUserById),
-    ];
+  public findUserById(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.authorizationMiddleware, ['users:read']),
+        use(this.requestValidatorMiddleware, getUserByIdRequestSchema),
+      ],
+      controller: this.controller.findUserById,
+    };
   }
 
   @Put('/users/profile')
-  public updateProfile(): RouteHandler[] {
-    return [
-      expressMiddlewareAdapter(this.authMiddleware),
-      expressMiddlewareAdapter(this.requestValidatorMiddleware, userUpdateRequestValidator),
-      expressRouteAdapter(this.controller.updateProfile),
-    ];
+  public updateProfile(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.requestValidatorMiddleware, userUpdateRequestSchema),
+      ],
+      controller: this.controller.updateProfile,
+    };
+  }
+
+  @Put('/users/:userId/profiles')
+  public assignProfiles(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.authorizationMiddleware, ['users:assign-profile']),
+        use(this.requestValidatorMiddleware, assignProfilesRequestSchema),
+      ],
+      controller: this.controller.assignProfiles,
+    };
+  }
+
+  @Delete('/users/:userId')
+  public disable(): RouteConfig {
+    return {
+      middlewares: [
+        use(this.authMiddleware),
+        use(this.authorizationMiddleware, ['users:disable']),
+        use(this.requestValidatorMiddleware, disableUserRequestSchema),
+      ],
+      controller: this.controller.disable,
+    };
   }
 }
 

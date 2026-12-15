@@ -1,8 +1,3 @@
-import { HttpStatusCode } from '../helpers/http';
-import { GenericError } from './generic-error';
+import { AppError } from './app-error';
 
-export class ForbiddenError extends GenericError {
-  constructor(message: string) {
-    super(HttpStatusCode.FORBIDDEN, message);
-  }
-}
+export class ForbiddenError extends AppError {}

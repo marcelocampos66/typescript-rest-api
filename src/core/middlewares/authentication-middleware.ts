@@ -1,6 +1,6 @@
 import { inject, injectable } from '../../core/dependency-injection';
 import { httpResponse, HttpStatusCode } from '../helpers/http';
-import { JwtCryptography } from '../../infra/cryptography';
+import { JwtCrypto } from '../../data/protocols/cryptography';
 import { CryptographyContainerInstanceTokens } from '../dependency-injection/tokens';
 import { Middleware } from '../protocols';
 import { UnauthorizedError } from '../errors';
@@ -8,10 +8,10 @@ import { AuthMiddlewareErrors } from "../helpers/enums";
 
 @injectable()
 export class AuthMiddleware implements Middleware {
-  private readonly jwtCryptography: JwtCryptography;
+  private readonly jwtCryptography: JwtCrypto;
 
   constructor(
-    @inject(CryptographyContainerInstanceTokens.JWT_CRYPTO_HELPER) jwtCryptography: JwtCryptography,
+    @inject(CryptographyContainerInstanceTokens.JWT_CRYPTO_HELPER) jwtCryptography: JwtCrypto,
   ) {
     this.jwtCryptography = jwtCryptography;
   }

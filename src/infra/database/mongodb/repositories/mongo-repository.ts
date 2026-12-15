@@ -37,6 +37,11 @@ class MongoBaseRepositoryHelpers {
 export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository<T>, PaginateRepository<T>, FindOneRepository<T>, CreateRepository<T>, UpdateRepository<T>, DisableRepository<T>, RestoreRepository<T>, DeleteRepository<T> {
   constructor(protected model: Model<T>) {}
 
+  protected toDomain(document: MongoResult<T>): Result<T> {
+    if (!document) return;
+    return MongoBaseRepositoryHelpers.formatDocument<T>(document);
+  }
+
   async findById(id: Identificator, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
@@ -57,7 +62,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(document);
+    return this.toDomain(document);
   }
 
   async list({ filters, populate, select, sort, withDeleted }: Find<T> = {}): Promise<Result<T>[]> {
@@ -83,7 +88,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return documentList.map(MongoBaseRepositoryHelpers.formatDocument);
+    return documentList.map((document) => this.toDomain(document as MongoResult<T>));
   }
 
   async paginate({
@@ -128,7 +133,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     ]);
 
     return {
-      data: <Result<T>[]>docs.map(MongoBaseRepositoryHelpers.formatDocument),
+      data: <Result<T>[]>docs.map((document) => this.toDomain(document as MongoResult<T>)),
       _pagination: {
         total: Number(total),
         page: Number(page),
@@ -160,7 +165,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(document);
+    return this.toDomain(document);
   }
 
   async create(props: T): Promise<Result<T>>  {
@@ -172,7 +177,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
 
     const mongoDocument: MongoResult<T> = document.toObject();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(mongoDocument);
+    return this.toDomain(mongoDocument);
   }
 
   async update(id: Identificator, props: Partial<T>, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T>> {
@@ -200,7 +205,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(updatedDocument);
+    return this.toDomain(updatedDocument);
   }
 
   async disable(id: Identificator): Promise<Result<T>> {
@@ -223,7 +228,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(disabledDocument);
+    return this.toDomain(disabledDocument);
   }
 
   async restore(id: Identificator): Promise<Result<T>> {
@@ -238,7 +243,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
     
-    return MongoBaseRepositoryHelpers.formatDocument<T>(restoredDocument);
+    return this.toDomain(restoredDocument);
   }
 
   async delete(id: Identificator): Promise<Result<T> | null> {
@@ -250,6 +255,6 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .lean()
       .exec();
 
-    return MongoBaseRepositoryHelpers.formatDocument<T>(deletedDocument);
+    return this.toDomain(deletedDocument);
   }
 }

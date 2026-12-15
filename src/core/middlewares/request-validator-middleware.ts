@@ -1,11 +1,11 @@
 import { httpResponse, HttpStatusCode } from '../helpers/http';
-import { Middleware, Validator } from '../protocols';
+import { Middleware, RequestSchema } from '../protocols';
 
 export class RequestValidatorMiddleware implements Middleware {
-  public async handle(request: unknown, validator: Validator) {
-    const { isValid, errorMessage } = validator.validate(request);
-    if (!isValid) {
-      return httpResponse(HttpStatusCode.UNPROCESSABLE_ENTITY, { message: errorMessage });
+  public async handle(request: unknown, schema: RequestSchema) {
+    const result = await schema['~standard'].validate(request);
+    if (result.issues) {
+      return httpResponse(HttpStatusCode.UNPROCESSABLE_ENTITY, { message: result.issues[0].message });
     }
 
     return httpResponse(HttpStatusCode.OK);

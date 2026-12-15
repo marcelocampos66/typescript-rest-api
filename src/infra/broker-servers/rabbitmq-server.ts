@@ -1,16 +1,23 @@
 import { Channel, connect, ChannelModel } from 'amqplib';
 import { BrokerServer, BrokerServerConfigEnum, Consumer } from '../../data/protocols/broker-servers';
-import logger from '../../application/config/logger';
+import { inject, injectable } from '../../core/dependency-injection';
+import { LoggerInstanceTokens } from '../../core/dependency-injection/tokens';
+import { Logger } from '../../core/protocols';
 
+@injectable()
 export class RabbitMQServer implements BrokerServer {
   private connection: ChannelModel | undefined;
   private channel: Channel | undefined;
+
+  constructor(
+    @inject(LoggerInstanceTokens.LOGGER) private readonly logger: Logger,
+  ) {}
 
   public async start(uri: string): Promise<void> {
     this.connection = await connect(uri);
     this.channel = await this.connection.createChannel();
     await this.setupQueues();
-    logger.info('RabbitMQ server started');
+    this.logger.info('RabbitMQ server started');
   }
 
   public async createExchange(exchangeName: string, exchangeType: string): Promise<void> {
@@ -18,7 +25,7 @@ export class RabbitMQServer implements BrokerServer {
       throw new Error('Channel not found');
     }
     await this.channel.assertExchange(exchangeName, exchangeType, { durable: true });
-    logger.info(`Exchange ${exchangeName} created`);
+    this.logger.info(`Exchange ${exchangeName} created`);
   }
 
   public async createQueue(queueName: string): Promise<void> {
@@ -26,7 +33,7 @@ export class RabbitMQServer implements BrokerServer {
       throw new Error('Channel not found');
     }
     await this.channel.assertQueue(queueName, { durable: true });
-    logger.info(`Queue ${queueName} created`);
+    this.logger.info(`Queue ${queueName} created`);
   }
 
   public async bindQueue(queueName: string, exchangeName: string, routingKey: string): Promise<void> {
@@ -34,7 +41,7 @@ export class RabbitMQServer implements BrokerServer {
       throw new Error('Channel not found');
     }
     await this.channel.bindQueue(queueName, exchangeName, routingKey);
-    logger.info(`Queue ${queueName} bound to exchange ${exchangeName} with routing key ${routingKey}`);
+    this.logger.info(`Queue ${queueName} bound to exchange ${exchangeName} with routing key ${routingKey}`);
   }
 
   public publishInQueue(queue: string, message: string): void {
@@ -64,8 +71,8 @@ export class RabbitMQServer implements BrokerServer {
   }
 
   public async close(): Promise<void> {
-    this.connection.close();
-    logger.info('RabbitMQ connection closed');
+    await this.connection.close();
+    this.logger.info('RabbitMQ connection closed');
   }
 
   public async setupQueues(): Promise<void> {
@@ -78,7 +85,7 @@ export class RabbitMQServer implements BrokerServer {
         BrokerServerConfigEnum.ROUTING_KEY_USER_CREATED,
       );
     } catch (error) {
-      logger.error('Error on setup queues', { error });
+      this.logger.error('Error on setup queues', { error });
     }
   }
 

@@ -1,33 +1,28 @@
 import { injectable, inject } from '../../../../../../core/dependency-injection';
 import { bind } from '../../../../../../core/decorators';
 import { Controller } from '../../../../../../core/base';
-import { AuthService } from '../services';
-import { ContainerInstanceTokens } from '../../../../../../core/dependency-injection/tokens';
+import { SignIn } from '../use-cases';
+import { UseCasesInstanceTokens } from '../../../../../../core/dependency-injection/tokens';
 import { HttpStatusCode } from '../../../../../../core/helpers/http';
-import { AuthErrorMessages } from '../helpers/enums';
 
 @injectable()
 export class AuthController extends Controller {
-  private readonly authService: AuthService;
+  private readonly signIn: SignIn;
 
   constructor(
-    @inject(ContainerInstanceTokens.AUTH_SERVICE_V1) authService: AuthService,
+    @inject(UseCasesInstanceTokens.SIGN_IN) signIn: SignIn,
   ) {
     super();
-    this.authService = authService;
+    this.signIn = signIn;
   }
 
   @bind
   public async auth(request: AuthController.AuthRequest) {
     try {
       const { email, password } = request;
+      const result = await this.signIn.execute({ email, password });
 
-      const accessToken = await this.authService.auth({ email, password });
-      if (!accessToken) {
-        return this.httpResponse(HttpStatusCode.BAD_REQUEST, { error: AuthErrorMessages.invalidCredentials });
-      }
-
-      return this.httpResponse(HttpStatusCode.OK, accessToken);
+      return this.httpResponse(HttpStatusCode.OK, result);
     } catch (error) {
       return this.handleError(error);
     }

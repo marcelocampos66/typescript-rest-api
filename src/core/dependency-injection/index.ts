@@ -12,6 +12,10 @@ class DependencyInjectionContainer implements DependencyInjection {
     this.dependencyContainer.registerSingleton<T>(dependencyToken, dependency);
   }
 
+  public registerInstance<T>(dependencyToken: string, instance: T): void {
+    this.dependencyContainer.registerInstance<T>(dependencyToken, instance);
+  }
+
   public getInstance<T>(dependencyToken: string | (new (...args: any[]) => T)): T {
     return this.dependencyContainer.resolve(dependencyToken);
   }
@@ -20,7 +24,3 @@ class DependencyInjectionContainer implements DependencyInjection {
 export const container = new DependencyInjectionContainer();
 
 export { injectable, inject };
-
-export * from './modules/core';
-export * from './modules/infra';
-export * from './modules/domain';

@@ -8,6 +8,11 @@ export enum AuthMiddlewareErrors {
   JWT_MALFORMED= 'jwt malformed',
 }
 
+export enum AuthorizationMiddlewareErrors {
+  MISSING_AUTH = 'missing auth',
+  INSUFFICIENT_PERMISSIONS = 'insufficient permissions',
+}
+
 export enum ContentTypeMiddlewareErrors {
   UNSUPPORTED_MEDIA_TYPE = 'Unsupported Media Type'
 }

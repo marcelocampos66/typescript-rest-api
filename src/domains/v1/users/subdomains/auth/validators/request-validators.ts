@@ -1,11 +1,8 @@
-import joi from 'joi';
-import { JoiValidator } from '../../../../../../application/validators/joi-validator';
+import { z } from 'zod';
 
-export const authRequestValidator = new JoiValidator(
-  joi.object({
-    body: joi.object({
-      email: joi.string().email().required(),
-      password: joi.string().min(6).required(),
-    })
-  })
-);
+export const authRequestSchema = z.object({
+  body: z.object({
+    email: z.string().email(),
+    password: z.string().min(6),
+  }),
+});

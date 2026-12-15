@@ -1,8 +1,3 @@
-import { HttpStatusCode } from '../helpers/http';
-import { GenericError } from './generic-error';
+import { AppError } from './app-error';
 
-export class UnauthorizedError extends GenericError {
-  constructor(message: string) {
-    super(HttpStatusCode.UNAUTHORIZED, message);
-  }
-}
+export class UnauthorizedError extends AppError {}

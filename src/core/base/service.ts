@@ -1,16 +1,6 @@
-import { Find, FindByIdRepository, FindPaginated, Page, Populate, Result, Projection } from '../protocols/repository';
+import { Find, FindPaginated, Page, Populate, Result, Projection, Repository } from '../protocols/repository';
 import { FindByIdService, ListService, PaginateService, FindOneService, CreateService, UpdateService, DisableService, RestoreService, DeleteService } from '../protocols/service';
 import { Identificator } from '../protocols';
-
-type Repository<T> = FindByIdRepository<T> 
-  & ListService<T> 
-  & PaginateService<T> 
-  & FindOneService<T> 
-  & CreateService<T> 
-  & UpdateService<T> 
-  & DisableService<T>
-  & RestoreService<T>
-  & DeleteService<T>;
 
 export class Service<T> implements FindByIdService<T>, ListService<T>, PaginateService<T>, FindOneService<T>, CreateService<T>, UpdateService<T>, DisableService<T>, RestoreService<T>, DeleteService<T> {
   constructor(protected repository: Repository<T>) {}

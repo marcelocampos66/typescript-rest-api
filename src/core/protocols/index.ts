@@ -7,3 +7,5 @@ export * from './middleware';
 export * from './http-server';
 export * from './router';
 export * from './validator';
+export * from './permission-resolver';
+export * from './logger';

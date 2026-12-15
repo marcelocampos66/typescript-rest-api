@@ -84,7 +84,7 @@ export interface UpdateRepository<T> {
       select?: Projection<T>;
       withDeleted?: boolean;
     }
-  ): Promise<Entity>;
+  ): Promise<Result<T>>;
 }
 
 export interface DisableRepository<T> {
@@ -98,3 +98,14 @@ export interface RestoreRepository<T> {
 export interface DeleteRepository<T> {
   delete(id: Identificator): Promise<Result<T> | null>;
 }
+
+export interface Repository<T>
+  extends FindByIdRepository<T>,
+    ListRepository<T>,
+    PaginateRepository<T>,
+    FindOneRepository<T>,
+    CreateRepository<T>,
+    UpdateRepository<T>,
+    DisableRepository<T>,
+    RestoreRepository<T>,
+    DeleteRepository<T> {}
