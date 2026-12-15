@@ -2,6 +2,7 @@ import { Model, ProjectionType, ClientSession, Types, FilterQuery, PopulateOptio
 import {
   Find,
   CreateRepository,
+  CreateManyRepository,
   FindOneRepository,
   Result,
   FindByIdRepository,
@@ -10,9 +11,12 @@ import {
   FindPaginated,
   Page,
   UpdateRepository,
+  UpdateOneRepository,
+  UpdateManyRepository,
   DeleteRepository,
   DisableRepository,
   RestoreRepository,
+  Filters,
 } from '../../../../core/protocols/repository';
 import { Identificator } from 'src/core/protocols/entity';
 import contextStorage from '../../../../core/context/context-storage';
@@ -34,7 +38,7 @@ class MongoBaseRepositoryHelpers {
   }
 }
 
-export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository<T>, PaginateRepository<T>, FindOneRepository<T>, CreateRepository<T>, UpdateRepository<T>, DisableRepository<T>, RestoreRepository<T>, DeleteRepository<T> {
+export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository<T>, PaginateRepository<T>, FindOneRepository<T>, CreateRepository<T>, CreateManyRepository<T>, UpdateRepository<T>, UpdateOneRepository<T>, UpdateManyRepository<T>, DisableRepository<T>, RestoreRepository<T>, DeleteRepository<T> {
   constructor(protected model: Model<T>) {}
 
   protected toDomain(document: MongoResult<T>): Result<T> {
@@ -180,6 +184,20 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(mongoDocument);
   }
 
+  async createMany(props: T[]): Promise<Result<T>[]> {
+    if (!props.length) {
+      return [];
+    }
+
+    const store = contextStorage.getStore() as { session?: ClientSession };
+
+    const documents = await this.model.insertMany(props, {
+      session: store?.session || null,
+    });
+
+    return documents.map((document) => this.toDomain(document.toObject() as MongoResult<T>));
+  }
+
   async update(id: Identificator, props: Partial<T>, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     
@@ -206,6 +224,60 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
       .exec();
 
     return this.toDomain(updatedDocument);
+  }
+
+  async updateOne(filters: Filters<T>, props: Partial<T>, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T> | null> {
+    const store = contextStorage.getStore() as { session?: ClientSession };
+    const filtersProps = filters as MongoFilterQuery<T>;
+
+    const updatedDocument = await <Promise<MongoResult<T> | null>>this.model
+      .findOneAndUpdate(
+        {
+          deleted: {
+            $in: [null, false, options?.withDeleted],
+          },
+          ...filtersProps,
+        },
+        {
+          ...props,
+          updatedAt: new Date(),
+        },
+        {
+          new: true,
+          session: store?.session || null,
+          projection: options?.select,
+          populate: options?.populate,
+        }
+      )
+      .lean()
+      .exec();
+
+    return this.toDomain(updatedDocument) ?? null;
+  }
+
+  async updateMany(filters: Filters<T>, props: Partial<T>, options?: { withDeleted?: boolean; }): Promise<number> {
+    const store = contextStorage.getStore() as { session?: ClientSession };
+    const filtersProps = filters as MongoFilterQuery<T>;
+
+    const result = await this.model
+      .updateMany(
+        {
+          deleted: {
+            $in: [null, false, options?.withDeleted],
+          },
+          ...filtersProps,
+        },
+        {
+          ...props,
+          updatedAt: new Date(),
+        },
+        {
+          session: store?.session || null,
+        }
+      )
+      .exec();
+
+    return result.modifiedCount;
   }
 
   async disable(id: Identificator): Promise<Result<T>> {
