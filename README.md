@@ -58,20 +58,40 @@ Prefixo: `/{APP_NAME}/v1` (ex.: `/rest-api/v1`). "Permissão" indica o que o per
 
 | Método | Rota | Descrição | Acesso |
 |---|---|---|---|
-| `POST` | `/auth` | Login; devolve o `accessToken` | público |
+| `POST` | `/auth` | Login; devolve `accessToken`, `refreshToken` e `expiresIn` | público |
+| `POST` | `/auth/refresh` | Troca o `refreshToken` por um novo par de tokens | público |
+| `POST` | `/auth/logout` | Encerra a sessão atual | token |
+| `POST` | `/auth/logout-all` | Encerra todas as sessões do usuário | token |
 | `POST` | `/users/sign-up` | Cadastro público (recebe o perfil `default`) | público |
 | `POST` | `/users` | Criação de usuário (transacional; recebe o perfil `default`) | `users:create` |
 | `GET` | `/users` | Listagem paginada de usuários (cache privado) | `users:read` |
 | `GET` | `/users/:userId` | Busca de usuário por ID | `users:read` |
 | `PUT` | `/users/profile` | Atualiza os dados do próprio usuário (nome, e-mail, senha) | token |
 | `PUT` | `/users/:userId/profiles` | Define os perfis de permissão do usuário | `users:assign-profile` |
-| `DELETE` | `/users/:userId` | Desativa o usuário | `users:disable` |
+| `DELETE` | `/users/:userId` | Desativa o usuário e encerra as sessões dele | `users:disable` |
 | `GET` | `/permissions` | Catálogo de permissões | `profiles:read` |
 | `GET` | `/profiles` | Listagem paginada de perfis | `profiles:read` |
 | `GET` | `/profiles/:profileId` | Busca de perfil por ID | `profiles:read` |
 | `POST` | `/profiles` | Criação de perfil | `profiles:create` |
 | `PUT` | `/profiles/:profileId` | Atualização de perfil | `profiles:update` |
 | `DELETE` | `/profiles/:profileId` | Desativação de perfil (recusada se estiver em uso) | `profiles:delete` |
+
+## Autenticação e sessões
+
+- O `POST /auth` abre uma **sessão** e devolve:
+  - `accessToken`: JWT de curta duração (`ACCESS_TOKEN_TTL_SECONDS`, padrão 600s), com `{ id, sid }`.
+    Vai no header `Authorization: Bearer <token>`;
+  - `refreshToken`: opaco, válido pela duração da sessão (`REFRESH_TOKEN_TTL_SECONDS`, padrão 30 dias,
+    contados do login);
+  - `expiresIn`: duração do access token, em segundos.
+- **Quando uma requisição receber 401**, o cliente chama `POST /auth/refresh` com
+  `{ "refreshToken": "..." }`, recebe um par novo e repete a requisição. Cada refresh token só pode ser
+  usado **uma vez**: usar um refresh antigo (ou adulterado) revoga a sessão inteira, porque indica roubo.
+  Por isso, o cliente não deve chamar o refresh em paralelo com o mesmo token.
+- O banco guarda só o hash (SHA-256) do refresh token; sessões vencidas são apagadas pelo índice TTL.
+- As sessões são encerradas por: logout, logout-all, desativação do usuário e troca de senha (que
+  encerra as outras sessões e mantém a atual). Um access token já emitido continua válido até expirar.
+- Tokens sem `sid` (emitidos antes das sessões) são recusados com 401: é preciso fazer login de novo.
 
 ## Perfis e permissões
 
