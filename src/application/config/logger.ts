@@ -20,6 +20,10 @@ class AppLogger implements Logger {
     this.logger.info(message, ...meta);
   }
 
+  public warn(message: string, ...meta: any[]): void {
+    this.logger.warn(message, ...meta);
+  }
+
   public error(message: string, ...meta: any[]): void {
     this.logger.error(message, ...meta);
   }

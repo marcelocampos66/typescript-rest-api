@@ -6,4 +6,5 @@ export enum UsersErrorMessages {
   emailRequired = 'User email is required',
   passwordRequired = 'User password is required',
   unknownProfiles = 'Unknown profiles',
+  systemProfileMissing = 'System profile not found; run the access:sync-profiles script first',
 }

@@ -1,6 +1,7 @@
 import { Entity, Identificator } from '../../../../core/protocols';
 import { ForbiddenError, ValidationError } from '../../../../core/errors';
 import { ProfilesErrorMessages } from '../helpers/enums';
+import { SystemProfileDefinition } from '../helpers/constants';
 
 const KEY_PATTERN = /^[a-z0-9-]+$/;
 
@@ -74,6 +75,20 @@ export class Profile extends Entity {
     }
 
     return applied;
+  }
+
+  differencesFrom(definition: SystemProfileDefinition): string[] {
+    const differences: string[] = [];
+    if (!this.isSystem) differences.push('isSystem');
+    if (this.name !== definition.name) differences.push('name');
+    if ((this.description ?? '') !== definition.description) differences.push('description');
+
+    const expected = new Set(definition.permissions);
+    const samePermissions = this.permissions.length === expected.size
+      && this.permissions.every((permission) => expected.has(permission));
+    if (!samePermissions) differences.push('permissions');
+
+    return differences;
   }
 
   ensureRemovable(): void {

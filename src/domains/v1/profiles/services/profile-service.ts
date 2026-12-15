@@ -13,6 +13,7 @@ import { UserService } from '../../users/services';
 import { ProfileRepository } from '../repositories';
 import { Profile, ProfileChanges } from '../entities';
 import { ProfilesErrorMessages } from '../helpers/enums';
+import { SystemProfileDefinition } from '../helpers/constants';
 
 @injectable()
 export class ProfileService extends Service<Profile> {
@@ -87,6 +88,22 @@ export class ProfileService extends Service<Profile> {
 
     await this.repository.disable(profileId);
     this.permissionsCache.clear();
+  }
+
+  public async syncSystemProfile(definition: SystemProfileDefinition): Promise<Result<Profile>> {
+    this.ensureKnownPermissions(definition.permissions);
+    const profile = Profile.create({ ...definition, isSystem: true });
+
+    const existing = await this.findByKeyWithDeleted(definition.key);
+    if (existing && !existing.isSystem) {
+      throw new ConflictError(`${ProfilesErrorMessages.systemKeyTaken}: ${definition.key}`);
+    }
+
+    return this.profileRepository.upsertSystemProfile(profile);
+  }
+
+  public async findByKeyWithDeleted(key: string): Promise<Result<Profile> | null> {
+    return this.repository.findOne({ filters: { key }, withDeleted: true });
   }
 
   public async findByKey(key: string): Promise<Result<Profile> | null> {

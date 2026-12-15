@@ -7,11 +7,12 @@ import { ExpressServerAdapter } from './adapters';
 import expressConfigRoutes from '../routes/routes'
 import { ContentTypeMiddleware } from '../core/middlewares';
 import { APP_NAME, PORT, MONGO_DB_NAME, MONGO_DB_POOL_SIZE, RABBITMQ_URI } from './config/env';
-import { BrokerInstanceTokens, ConsumerInstanceTokens, DatabaseInstanceTokens, LoggerInstanceTokens } from '../core/dependency-injection/tokens';
+import { BrokerInstanceTokens, ConsumerInstanceTokens, DatabaseInstanceTokens, LoggerInstanceTokens, UseCasesInstanceTokens } from '../core/dependency-injection/tokens';
 import { ClientProvider } from '../data/protocols/database';
 import { Logger } from '../core/protocols';
 import { BrokerServer } from '../data/protocols/broker-servers';
 import { UserCreatedConsumer } from '../domains/v1/users/consumers/user-created-consumer';
+import { VerifySystemProfiles } from '../domains/v1/profiles/use-cases';
 
 (async () => {
   try {
@@ -27,6 +28,16 @@ import { UserCreatedConsumer } from '../domains/v1/users/consumers/user-created-
     });
 
     const appLogger = container.getInstance<Logger>(LoggerInstanceTokens.LOGGER);
+    const systemProfiles = await container
+      .getInstance<VerifySystemProfiles>(UseCasesInstanceTokens.VERIFY_SYSTEM_PROFILES)
+      .execute();
+    if (!systemProfiles.valid) {
+      throw new Error(
+        `System profiles are missing or outdated: ${JSON.stringify(systemProfiles.issues)}. `
+        + 'Run "npm run access:sync-profiles" and start the API again.',
+      );
+    }
+
     const rabbitMQServer = container.getInstance<BrokerServer>(BrokerInstanceTokens.RABBITMQ_SERVER);
     await rabbitMQServer.start(RABBITMQ_URI);
     const userCreatedConsumer = container.getInstance<UserCreatedConsumer>(ConsumerInstanceTokens.USER_CREATED_CONSUMER);

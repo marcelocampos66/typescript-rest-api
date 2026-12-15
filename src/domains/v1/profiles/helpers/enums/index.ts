@@ -6,4 +6,5 @@ export enum ProfilesErrorMessages {
   unknownPermissions = 'Unknown permissions',
   invalidKey = 'Profile key must contain only lowercase letters, numbers and hyphens',
   nameRequired = 'Profile name is required',
+  systemKeyTaken = 'A non-system profile already uses this system profile key; rename or remove it',
 }

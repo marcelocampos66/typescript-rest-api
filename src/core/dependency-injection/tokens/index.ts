@@ -18,6 +18,10 @@ export enum UseCasesInstanceTokens {
   SIGN_IN = 'SignIn',
   CREATE_USER = 'CreateUser',
   ASSIGN_PROFILES = 'AssignProfiles',
+  SYNC_SYSTEM_PROFILES = 'SyncSystemProfiles',
+  VERIFY_SYSTEM_PROFILES = 'VerifySystemProfiles',
+  MIGRATE_USERS_WITHOUT_PROFILES = 'MigrateUsersWithoutProfiles',
+  GRANT_ADMIN = 'GrantAdmin',
 }
 
 export enum MiddlewareInstanceTokens {

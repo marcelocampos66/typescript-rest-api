@@ -37,6 +37,10 @@ export class UserService extends Service<User> {
     return this.userRepository.hasUsersWithProfile(profileId);
   }
 
+  public async assignProfileToUsersWithoutProfiles(profileId: string): Promise<number> {
+    return this.userRepository.assignProfileToUsersWithoutProfiles(profileId);
+  }
+
   public async register(user: User): Promise<Result<User>> {
     await this.ensureEmailAvailable(user.email);
 
