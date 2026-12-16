@@ -20,13 +20,13 @@ export class MongoSessionRepository extends MongoRepository<Session> implements 
 
   async rotateToken(sessionId: Identificator, currentTokenHash: string, changes: SessionChanges): Promise<Result<Session> | null> {
     return this.updateOne(
-      { _id: sessionId, tokenHash: currentTokenHash, revokedAt: null },
+      { id: sessionId, tokenHash: currentTokenHash, revokedAt: null },
       changes,
     );
   }
 
   async revokeAllForUser(userId: Identificator, exceptSessionId?: Identificator): Promise<number> {
-    return this.updateMany(
+    return this.updateManyWhere(
       {
         userId,
         revokedAt: null,

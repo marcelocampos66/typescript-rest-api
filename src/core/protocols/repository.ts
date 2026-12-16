@@ -3,7 +3,13 @@ import { Identificator, Entity } from "./entity";
 // export type Result<T> = T & { id: Identificator, createdAt: Date; updatedAt: Date };
 export type Result<T> = T & Entity;
 
-export type Filters<T> = { [K in keyof T]?: unknown } | unknown;
+type EntityFields<T> = {
+  [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: T[K];
+};
+
+type FilterValue<V> = V | null | (NonNullable<V> extends readonly (infer E)[] ? E : never);
+
+export type Filters<T> = { [K in keyof EntityFields<T>]?: FilterValue<T[K]> };
 
 export type Projection<T> = { [K in keyof T]?: boolean } | unknown;
 
