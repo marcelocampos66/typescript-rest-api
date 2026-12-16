@@ -1,4 +1,4 @@
-import { Entity, Identificator } from '../../../../../../core/protocols';
+import { Entity, Identifier } from '../../../../../../core/protocols';
 
 type CreateProps = {
   userId: string;
@@ -8,7 +8,7 @@ type CreateProps = {
 };
 
 type RestoreProps = {
-  id?: Identificator;
+  id?: Identifier;
   userId?: unknown;
   tokenHash?: string;
   expiresAt?: Date;

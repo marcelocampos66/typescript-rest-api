@@ -1,7 +1,7 @@
 import { Model } from 'mongoose';
 import { MongoRepository } from './mongo-repository';
 import { QueryOptions, Result } from '../../../../core/protocols/repository';
-import { Identificator } from 'src/core/protocols';
+import { Identifier } from 'src/core/protocols';
 import { AuditModel } from '../models';
 import contextStorage from '../../../../core/context/context-storage';
 
@@ -16,7 +16,7 @@ export const enum Operations {
 export class Audit {
   entity: string;
   operation: string;
-  registry: Identificator;
+  registry: Identifier;
   auditedAt: Date;
   modifiedBy: string;
 
@@ -29,7 +29,7 @@ export class Audit {
   }: {
     entity: string;
     operation: Operations;
-    registry: Identificator;
+    registry: Identifier;
     auditedAt: Date;
     modifiedBy: string;
   }) {
@@ -77,7 +77,7 @@ class MongoAuditedRepository<T> extends MongoRepository<T> {
   }
 
   async update(
-    id: Identificator,
+    id: Identifier,
     props: Partial<T>,
     options?: QueryOptions<T>
   ): Promise<Result<T>> {
@@ -102,7 +102,7 @@ class MongoAuditedRepository<T> extends MongoRepository<T> {
     return updatedDocument;
   }
 
-  async delete(id: Identificator): Promise<Result<T>> {
+  async delete(id: Identifier): Promise<Result<T>> {
     const store = contextStorage.getStore() as { audit?: { user: string } };
     const removedDocument = await super.delete(id);
     if (removedDocument && store?.audit) {
@@ -124,7 +124,7 @@ class MongoAuditedRepository<T> extends MongoRepository<T> {
     return removedDocument;
   }
 
-  async disable(id: Identificator): Promise<Result<T>> {
+  async disable(id: Identifier): Promise<Result<T>> {
     const store = contextStorage.getStore() as { audit?: { user: string } };
     const disabledDocument = await super.disable(id);
     if (disabledDocument && store?.audit) {
@@ -146,7 +146,7 @@ class MongoAuditedRepository<T> extends MongoRepository<T> {
     return disabledDocument;
   }
 
-  async restore(id: Identificator): Promise<Result<T>> {
+  async restore(id: Identifier): Promise<Result<T>> {
     const store = contextStorage.getStore() as { audit?: { user: string } };
     const restoredDocument = await super.restore(id);
     if (restoredDocument && store?.audit) {

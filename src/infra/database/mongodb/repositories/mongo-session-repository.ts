@@ -1,5 +1,5 @@
 import { injectable } from '../../../../core/dependency-injection';
-import { Identificator } from '../../../../core/protocols';
+import { Identifier } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { Session, SessionChanges } from '../../../../domains/v1/users/subdomains/auth/entities';
 import { SessionRepository } from '../../../../domains/v1/users/subdomains/auth/repositories';
@@ -18,14 +18,14 @@ export class MongoSessionRepository extends MongoRepository<Session> implements 
     return data && Session.restore(data);
   }
 
-  async rotateToken(sessionId: Identificator, currentTokenHash: string, changes: SessionChanges): Promise<Result<Session> | null> {
+  async rotateToken(sessionId: Identifier, currentTokenHash: string, changes: SessionChanges): Promise<Result<Session> | null> {
     return this.updateOne(
       { id: sessionId, tokenHash: currentTokenHash, revokedAt: null },
       changes,
     );
   }
 
-  async revokeAllForUser(userId: Identificator, exceptSessionId?: Identificator): Promise<number> {
+  async revokeAllForUser(userId: Identifier, exceptSessionId?: Identifier): Promise<number> {
     return this.updateManyWhere(
       {
         userId,

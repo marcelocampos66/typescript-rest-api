@@ -1,5 +1,5 @@
 import { injectable } from '../../../../core/dependency-injection';
-import { Identificator } from '../../../../core/protocols';
+import { Identifier } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { Profile } from '../../../../domains/v1/profiles/entities';
 import { ProfileRepository } from '../../../../domains/v1/profiles/repositories';
@@ -18,7 +18,7 @@ export class MongoProfileRepository extends MongoRepository<Profile> implements 
     return data && Profile.restore(data);
   }
 
-  async listByIds(ids: Identificator[]): Promise<Result<Profile>[]> {
+  async listByIds(ids: Identifier[]): Promise<Result<Profile>[]> {
     if (!ids.length) {
       return [];
     }

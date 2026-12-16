@@ -1,4 +1,4 @@
-import { Entity, Identificator } from '../../../../core/protocols';
+import { Entity, Identifier } from '../../../../core/protocols';
 import { ForbiddenError, ValidationError } from '../../../../core/errors';
 import { ProfilesErrorMessages } from '../helpers/enums';
 import { SystemProfileDefinition } from '../helpers/constants';
@@ -14,7 +14,7 @@ type CreateProps = {
 };
 
 type RestoreProps = CreateProps & {
-  id?: Identificator;
+  id?: Identifier;
   createdAt?: Date;
   updatedAt?: Date;
 };

@@ -1,6 +1,6 @@
-import { Identificator, Entity } from "./entity";
+import { Identifier, Entity } from "./entity";
 
-// export type Result<T> = T & { id: Identificator, createdAt: Date; updatedAt: Date };
+// export type Result<T> = T & { id: Identifier, createdAt: Date; updatedAt: Date };
 export type Result<T> = T & Entity;
 
 type EntityFields<T> = {
@@ -45,7 +45,7 @@ export type WriteManyOptions = {
 };
 
 export interface FindByIdRepository<T> {
-  findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T> | null>;
+  findById(id: Identifier, options?: QueryOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface ListRepository<T> {
@@ -69,7 +69,7 @@ export interface CreateManyRepository<T> {
 }
 
 export interface UpdateRepository<T> {
-  update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
+  update(id: Identifier, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
 }
 
 export interface UpdateOneRepository<T> {
@@ -81,15 +81,15 @@ export interface UpdateManyRepository<T> {
 }
 
 export interface DisableRepository<T> {
-  disable(id: Identificator): Promise<Result<T> | null>;
+  disable(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface RestoreRepository<T> {
-  restore(id: Identificator): Promise<Result<T> | null>;
+  restore(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface DeleteRepository<T> {
-  delete(id: Identificator): Promise<Result<T> | null>;
+  delete(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface Repository<T>

@@ -21,7 +21,7 @@ import {
   WriteManyOptions,
   EntityField,
 } from '../../../../core/protocols/repository';
-import { Identificator } from 'src/core/protocols/entity';
+import { Identifier } from 'src/core/protocols/entity';
 import contextStorage from '../../../../core/context/context-storage';
 
 export type MongoFilterQuery<T> = FilterQuery<T>;
@@ -82,7 +82,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return field === 'id' ? '_id' : String(field);
   }
 
-  async findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T>> {
+  async findById(id: Identifier, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const { select, includeDeleted } = this.toMongoOptions(options);
 
@@ -226,7 +226,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return documents.map((document) => this.toDomain(document.toObject() as MongoResult<T>));
   }
 
-  async update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>> {
+  async update(id: Identifier, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const { select, includeDeleted } = this.toMongoOptions(options);
     
@@ -308,7 +308,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return result.modifiedCount;
   }
 
-  async disable(id: Identificator): Promise<Result<T>> {
+  async disable(id: Identifier): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
     const disabledDocument = await <Promise<MongoResult<T> | null>>this.model
@@ -331,7 +331,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(disabledDocument);
   }
 
-  async restore(id: Identificator): Promise<Result<T>> {
+  async restore(id: Identifier): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
     const restoredDocument = await <Promise<MongoResult<T> | null>>this.model
@@ -346,7 +346,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(restoredDocument);
   }
 
-  async delete(id: Identificator): Promise<Result<T> | null> {
+  async delete(id: Identifier): Promise<Result<T> | null> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
     const deletedDocument = await <Promise<MongoResult<T> | null>>this.model

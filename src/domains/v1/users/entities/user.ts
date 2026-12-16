@@ -1,4 +1,4 @@
-import { Entity, Identificator } from '../../../../core/protocols';
+import { Entity, Identifier } from '../../../../core/protocols';
 import { ValidationError } from '../../../../core/errors';
 import { UsersErrorMessages } from '../helpers/enums';
 
@@ -19,7 +19,7 @@ type CreateProps = {
 };
 
 type RestoreProps = Partial<CreateProps> & {
-  id?: Identificator;
+  id?: Identifier;
   createdAt?: Date;
   updatedAt?: Date;
   profiles?: unknown[];

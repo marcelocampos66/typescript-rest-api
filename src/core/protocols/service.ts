@@ -1,8 +1,8 @@
-import { Identificator } from './entity';
+import { Identifier } from './entity';
 import { Filters, FindOptions, Page, PageRequest, QueryOptions, Result } from './repository';
 
 export interface FindByIdService<T> {
-  findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T> | null>;
+  findById(id: Identifier, options?: QueryOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface ListService<T> {
@@ -22,17 +22,17 @@ export interface CreateService<T> {
 }
 
 export interface UpdateService<T> {
-  update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
+  update(id: Identifier, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
 }
 
 export interface DisableService<T> {
-  disable(id: Identificator): Promise<Result<T> | null>;
+  disable(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface RestoreService<T> {
-  restore(id: Identificator): Promise<Result<T> | null>;
+  restore(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface DeleteService<T> {
-  delete(id: Identificator): Promise<Result<T> | null>;
+  delete(id: Identifier): Promise<Result<T> | null>;
 }
