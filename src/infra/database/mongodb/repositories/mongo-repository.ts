@@ -1,4 +1,4 @@
-import { Model, ProjectionType, ClientSession, Types, FilterQuery, PopulateOptions } from 'mongoose';
+import { Model, ProjectionType, ClientSession, Types, FilterQuery, PopulateOptions, SortOrder } from 'mongoose';
 import {
   CreateRepository,
   CreateManyRepository,
@@ -19,6 +19,7 @@ import {
   PageRequest,
   QueryOptions,
   WriteManyOptions,
+  EntityField,
 } from '../../../../core/protocols/repository';
 import { Identificator } from 'src/core/protocols/entity';
 import contextStorage from '../../../../core/context/context-storage';
@@ -27,6 +28,13 @@ export type MongoFilterQuery<T> = FilterQuery<T>;
 export type MongoPopulate = string | string[] | PopulateOptions | PopulateOptions[];
 export type MongoProjection<T> = ProjectionType<T>;
 export type MongoResult<T> = T & { _id: Types.ObjectId, __v: number, createdAt: Date; updatedAt: Date };
+export type MongoSort = Record<string, SortOrder>;
+export type MongoQueryOptions<T> = {
+  populate?: MongoPopulate;
+  select?: MongoProjection<T> | string;
+  sort?: MongoSort;
+  includeDeleted?: boolean;
+};
 
 class MongoBaseRepositoryHelpers {
   static formatDocument<T>(document: MongoResult<T>): Result<T> {
@@ -58,19 +66,35 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return (id === undefined ? fields : { ...fields, _id: id }) as MongoFilterQuery<T>;
   }
 
+  protected toMongoOptions({ select, sort, includeDeleted }: FindOptions<T> = {}): MongoQueryOptions<T> {
+    return {
+      includeDeleted,
+      ...(select && {
+        select: Object.fromEntries(select.map((field) => [this.toMongoField(field), 1])) as MongoProjection<T>,
+      }),
+      ...(sort && {
+        sort: Object.fromEntries(Object.entries(sort).map(([field, order]) => [this.toMongoField(field), order])) as MongoSort,
+      }),
+    };
+  }
+
+  private toMongoField(field: EntityField<T> | string): string {
+    return field === 'id' ? '_id' : String(field);
+  }
+
   async findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
+    const { select, includeDeleted } = this.toMongoOptions(options);
 
     const document = await <Promise<MongoResult<T> | null>>this.model
       .findOne(
         {
           _id: id,
-          ...this.deletedFilter(options?.includeDeleted),
+          ...this.deletedFilter(includeDeleted),
         },
-        options?.select,
+        select,
         {
           session: store?.session || null,
-          populate: options?.populate as MongoPopulate,
         },
       )
       .lean()
@@ -80,12 +104,11 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
   }
 
   async list(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T>[]> {
-    return this.listWhere(this.toMongoFilter(filters), options);
+    return this.listWhere(this.toMongoFilter(filters), this.toMongoOptions(options));
   }
 
-  protected async listWhere(query: MongoFilterQuery<T>, { populate, select, sort, includeDeleted }: FindOptions<T> = {}): Promise<Result<T>[]> {
+  protected async listWhere(query: MongoFilterQuery<T>, { populate, select, sort, includeDeleted }: MongoQueryOptions<T> = {}): Promise<Result<T>[]> {
     const store = contextStorage.getStore() as { session?: ClientSession };
-    const populateProps = populate as MongoPopulate;
 
     const documentList = await <Promise<Result<T>[]>><unknown>this.model
       .find(
@@ -96,7 +119,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
         select,
         {
           session: store?.session || null,
-          populate: populateProps,
+          populate,
           sort: sort || { _id: -1 },
         }
       )
@@ -107,16 +130,15 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
   }
 
   async paginate(filters: Filters<T>, page: PageRequest, options?: FindOptions<T>): Promise<Page<Result<T>>> {
-    return this.paginateWhere(this.toMongoFilter(filters), page, options);
+    return this.paginateWhere(this.toMongoFilter(filters), page, this.toMongoOptions(options));
   }
 
   protected async paginateWhere(
     query: MongoFilterQuery<T>,
     { page, size }: PageRequest,
-    { sort, populate, includeDeleted = false, select }: FindOptions<T> = {},
+    { sort, populate, includeDeleted = false, select }: MongoQueryOptions<T> = {},
   ): Promise<Page<Result<T>>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
-    const populateProps = populate as MongoPopulate;
 
     const [docs, total] = await Promise.all([
       this.model
@@ -126,7 +148,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
         })
         .setOptions({
           session: store?.session || null,
-          populate: populateProps,
+          populate,
           sort: sort || { _id: -1 },
           projection: select,
           limit: size,
@@ -153,12 +175,11 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
   }
 
   async findOne(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T> | null> {
-    return this.findOneWhere(this.toMongoFilter(filters), options);
+    return this.findOneWhere(this.toMongoFilter(filters), this.toMongoOptions(options));
   }
 
-  protected async findOneWhere(query: MongoFilterQuery<T>, { populate, select, sort, includeDeleted }: FindOptions<T> = {}): Promise<Result<T> | null> {
+  protected async findOneWhere(query: MongoFilterQuery<T>, { populate, select, sort, includeDeleted }: MongoQueryOptions<T> = {}): Promise<Result<T> | null> {
     const store = contextStorage.getStore() as { session?: ClientSession };
-    const populateProps = populate as MongoPopulate;
     
     const document = await <Promise<MongoResult<T> | null>>this.model
       .findOne(
@@ -169,7 +190,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
         select,
         {
           session: store?.session || null,
-          populate: populateProps,
+          populate,
           sort: sort || { _id: -1 },
         }
       )
@@ -207,12 +228,13 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
 
   async update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
+    const { select, includeDeleted } = this.toMongoOptions(options);
     
     const updatedDocument = await <Promise<MongoResult<T> | null>>this.model
       .findOneAndUpdate(
         {
           _id: id,
-          ...this.deletedFilter(options?.includeDeleted),
+          ...this.deletedFilter(includeDeleted),
         },
         {
           ...props,
@@ -221,8 +243,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
         {
           new: true,
           session: store?.session || null,
-          projection: options?.select,
-          populate: options?.populate as MongoPopulate,
+          projection: select,
         }
       )
       .lean()
@@ -232,10 +253,10 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
   }
 
   async updateOne(filters: Filters<T>, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T> | null> {
-    return this.updateOneWhere(this.toMongoFilter(filters), props, options);
+    return this.updateOneWhere(this.toMongoFilter(filters), props, this.toMongoOptions(options));
   }
 
-  protected async updateOneWhere(query: MongoFilterQuery<T>, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T> | null> {
+  protected async updateOneWhere(query: MongoFilterQuery<T>, props: Partial<T>, options?: MongoQueryOptions<T>): Promise<Result<T> | null> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
     const updatedDocument = await <Promise<MongoResult<T> | null>>this.model
@@ -252,7 +273,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
           new: true,
           session: store?.session || null,
           projection: options?.select,
-          populate: options?.populate as MongoPopulate,
+          populate: options?.populate,
         }
       )
       .lean()

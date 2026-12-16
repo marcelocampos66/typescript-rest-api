@@ -40,7 +40,7 @@ export class ProfileService extends Service<Profile> {
   }
 
   public async getUserPermissions(userId: string): Promise<Set<string>> {
-    const user = await this.userService.findById(userId, { select: { profiles: true } });
+    const user = await this.userService.findById(userId, { select: ['profiles'] });
     if (!user?.profiles?.length) {
       return new Set();
     }

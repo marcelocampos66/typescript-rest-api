@@ -16,7 +16,7 @@ export class RefreshSession implements UseCase<RefreshSession.Input, RefreshSess
   async execute({ refreshToken }: RefreshSession.Input): Promise<RefreshSession.Output> {
     const session = await this.sessionService.authenticate(refreshToken);
 
-    const user = await this.userService.findById(session.userId, { select: { _id: true } });
+    const user = await this.userService.findById(session.userId, { select: ['id'] });
     if (!user) {
       await this.sessionService.revoke(String(session.id), session.userId);
       throw new UnauthorizedError(AuthErrorMessages.invalidRefreshToken);

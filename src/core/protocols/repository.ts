@@ -9,13 +9,13 @@ type EntityFields<T> = {
 
 type FilterValue<V> = V | null | (NonNullable<V> extends readonly (infer E)[] ? E : never);
 
-export type Filters<T> = { [K in keyof EntityFields<T>]?: FilterValue<T[K]> };
+export type EntityField<T> = keyof EntityFields<T>;
 
-export type Projection<T> = { [K in keyof T]?: boolean } | unknown;
+export type Filters<T> = { [K in EntityField<T>]?: FilterValue<T[K]> };
 
-export type Populate =  unknown;
+export type SortOrder = 'asc' | 'desc' | 1 | -1 | 'ascending' | 'descending';
 
-export type Sort<T> = { [K in keyof T]?: 'asc' | 'desc' | 1 | -1 | 'ascending' | 'descending' };
+export type Sort<T> = { [K in EntityField<T>]?: SortOrder };
 
 export type Page<T> = {
   data: T[];
@@ -32,8 +32,7 @@ export type PageRequest = {
 };
 
 export type QueryOptions<T> = {
-  populate?: Populate;
-  select?: Projection<T>;
+  select?: readonly EntityField<T>[];
   includeDeleted?: boolean;
 };
 
