@@ -29,7 +29,7 @@ export class ProfileController extends Controller {
   @bind
   public async listProfiles(request: ProfileController.ListProfilesRequest) {
     try {
-      const profiles = await this.profileService.paginate({
+      const profiles = await this.profileService.paginate({}, {
         page: request.page,
         size: request.size,
       });

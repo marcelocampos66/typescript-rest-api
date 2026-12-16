@@ -54,10 +54,7 @@ export class ProfileService extends Service<Profile> {
     this.ensureKnownPermissions(data.permissions);
     const profile = Profile.create({ ...data, isSystem: false });
 
-    const keyAlreadyRegistered = await this.repository.findOne({
-      filters: { key: data.key },
-      withDeleted: true,
-    });
+    const keyAlreadyRegistered = await this.repository.findOne({ key: data.key }, { includeDeleted: true });
     if (keyAlreadyRegistered) {
       throw new ConflictError(ProfilesErrorMessages.keyAlreadyRegistered);
     }
@@ -112,11 +109,11 @@ export class ProfileService extends Service<Profile> {
   }
 
   public async findByKeyWithDeleted(key: string): Promise<Result<Profile> | null> {
-    return this.repository.findOne({ filters: { key }, withDeleted: true });
+    return this.repository.findOne({ key }, { includeDeleted: true });
   }
 
   public async findByKey(key: string): Promise<Result<Profile> | null> {
-    return this.repository.findOne({ filters: { key } });
+    return this.repository.findOne({ key });
   }
 
   public async findByIds(ids: string[]): Promise<Result<Profile>[]> {

@@ -19,16 +19,13 @@ export class MongoUserRepository extends MongoRepository<User> implements UserRe
   }
 
   async hasUsersWithProfile(profileId: Identificator): Promise<boolean> {
-    const user = await this.findOne({
-      filters: { profiles: profileId },
-      select: { _id: 1 },
-    });
+    const user = await this.findOne({ profiles: profileId }, { select: { _id: 1 } });
 
     return Boolean(user);
   }
 
   async findByEmailWithPassword(email: string): Promise<Result<User> | null> {
-    return this.findOne({ filters: { email }, select: '+password' });
+    return this.findOne({ email }, { select: '+password' });
   }
 
   async create(props: User): Promise<Result<User>> {

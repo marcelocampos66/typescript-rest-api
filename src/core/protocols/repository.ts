@@ -25,46 +25,34 @@ export type PageRequest = {
   size: number;
 };
 
-export type FindByKey<T> = {
-  id: Identificator
-  options?: {
-    populate?: Populate;
-    select?: Projection<T>;
-    withDeleted?: boolean;
-  },
-}
-
-export type Find<T> = {
-  filters?: Filters<T>;
+export type QueryOptions<T> = {
   populate?: Populate;
   select?: Projection<T>;
-  sort?: Sort<T>;
-  withDeleted?: boolean;
+  includeDeleted?: boolean;
 };
 
-export type FindPaginated<T> = Find<T> & PageRequest;
+export type FindOptions<T> = QueryOptions<T> & {
+  sort?: Sort<T>;
+};
+
+export type WriteManyOptions = {
+  includeDeleted?: boolean;
+};
 
 export interface FindByIdRepository<T> {
-  findById(
-    id: Identificator,
-    options?: {
-      populate?: Populate;
-      select?: Projection<T>;
-      withDeleted?: boolean;
-    }
-  ): Promise<Result<T> | null>;
+  findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface ListRepository<T> {
-  list(args?: Find<T>): Promise<Result<T>[]>;
+  list(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T>[]>;
 }
 
 export interface PaginateRepository<T> {
-  paginate(findPaginated: FindPaginated<T>): Promise<Page<Result<T>>>;
+  paginate(filters: Filters<T>, page: PageRequest, options?: FindOptions<T>): Promise<Page<Result<T>>>;
 }
 
 export interface FindOneRepository<T> {
-  findOne(args?: Find<T>): Promise<Result<T> | null>;
+  findOne(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface CreateRepository<T> {
@@ -76,37 +64,15 @@ export interface CreateManyRepository<T> {
 }
 
 export interface UpdateRepository<T> {
-  update(
-    id: Identificator,
-    props: Partial<T>,
-    options?: {
-      populate?: Populate;
-      select?: Projection<T>;
-      withDeleted?: boolean;
-    }
-  ): Promise<Result<T>>;
+  update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
 }
 
 export interface UpdateOneRepository<T> {
-  updateOne(
-    filters: Filters<T>,
-    props: Partial<T>,
-    options?: {
-      populate?: Populate;
-      select?: Projection<T>;
-      withDeleted?: boolean;
-    }
-  ): Promise<Result<T> | null>;
+  updateOne(filters: Filters<T>, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface UpdateManyRepository<T> {
-  updateMany(
-    filters: Filters<T>,
-    props: Partial<T>,
-    options?: {
-      withDeleted?: boolean;
-    }
-  ): Promise<number>;
+  updateMany(filters: Filters<T>, props: Partial<T>, options?: WriteManyOptions): Promise<number>;
 }
 
 export interface DisableRepository<T> {

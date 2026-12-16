@@ -60,7 +60,7 @@ export class UserController extends Controller {
   @bind
   public async listUsers(request: { page: number; size: number }) {
     try {
-      const users = await this.userService.paginate({
+      const users = await this.userService.paginate({}, {
         page: request.page,
         size: request.size,
       });

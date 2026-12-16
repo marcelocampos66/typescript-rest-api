@@ -26,7 +26,7 @@ export class UserService extends Service<User> {
   }
 
   public async findByEmail(email: string) {
-    return this.repository.findOne({ filters: { email } });
+    return this.repository.findOne({ email });
   }
 
   public async findByEmailWithPassword(email: string) {
@@ -73,7 +73,7 @@ export class UserService extends Service<User> {
   }
 
   private async findUser(userId: string): Promise<Result<User>> {
-    const user = await this.repository.findById(userId);
+    const user = await super.findById(userId);
     if (!user) {
       throw new NotFoundError(UsersErrorMessages.notFound);
     }

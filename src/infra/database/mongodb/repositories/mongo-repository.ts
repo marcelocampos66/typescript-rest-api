@@ -1,6 +1,5 @@
 import { Model, ProjectionType, ClientSession, Types, FilterQuery, PopulateOptions } from 'mongoose';
 import {
-  Find,
   CreateRepository,
   CreateManyRepository,
   FindOneRepository,
@@ -8,7 +7,6 @@ import {
   FindByIdRepository,
   ListRepository,
   PaginateRepository,
-  FindPaginated,
   Page,
   UpdateRepository,
   UpdateOneRepository,
@@ -17,6 +15,10 @@ import {
   DisableRepository,
   RestoreRepository,
   Filters,
+  FindOptions,
+  PageRequest,
+  QueryOptions,
+  WriteManyOptions,
 } from '../../../../core/protocols/repository';
 import { Identificator } from 'src/core/protocols/entity';
 import contextStorage from '../../../../core/context/context-storage';
@@ -46,21 +48,23 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return MongoBaseRepositoryHelpers.formatDocument<T>(document);
   }
 
-  async findById(id: Identificator, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T>> {
+  private deletedFilter(includeDeleted?: boolean) {
+    return { deleted: { $in: [null, false, includeDeleted] } };
+  }
+
+  async findById(id: Identificator, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
 
     const document = await <Promise<MongoResult<T> | null>>this.model
       .findOne(
         {
           _id: id,
-          deleted: {
-            $in: [null, false, options?.withDeleted],
-          },
+          ...this.deletedFilter(options?.includeDeleted),
         },
         options?.select,
         {
           session: store?.session || null,
-          populate: options?.populate,
+          populate: options?.populate as MongoPopulate,
         },
       )
       .lean()
@@ -69,7 +73,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(document);
   }
 
-  async list({ filters, populate, select, sort, withDeleted }: Find<T> = {}): Promise<Result<T>[]> {
+  async list(filters?: Filters<T>, { populate, select, sort, includeDeleted }: FindOptions<T> = {}): Promise<Result<T>[]> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const populateProps = populate as MongoPopulate;
     const filtersProps = filters as MongoFilterQuery<T>;
@@ -77,9 +81,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     const documentList = await <Promise<Result<T>[]>><unknown>this.model
       .find(
         {
-          deleted: {
-            $in: [null, false, withDeleted],
-          },
+          ...this.deletedFilter(includeDeleted),
           ...filtersProps,
         },
         select,
@@ -95,15 +97,11 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return documentList.map((document) => this.toDomain(document as MongoResult<T>));
   }
 
-  async paginate({
-    filters,
-    size,
-    page,
-    sort,
-    populate,
-    withDeleted = false,
-    select,
-  }: FindPaginated<T>): Promise<Page<Result<T>>> {
+  async paginate(
+    filters: Filters<T>,
+    { page, size }: PageRequest,
+    { sort, populate, includeDeleted = false, select }: FindOptions<T> = {},
+  ): Promise<Page<Result<T>>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const filtersProps = filters as MongoFilterQuery<T>;
     const populateProps = populate as MongoPopulate;
@@ -111,9 +109,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     const [docs, total] = await Promise.all([
       this.model
         .find({
-          deleted: {
-            $in: [null, false, withDeleted],
-          },
+          ...this.deletedFilter(includeDeleted),
           ...filtersProps,
         })
         .setOptions({
@@ -128,9 +124,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
         .exec(),
       this.model
         .countDocuments({
-          deleted: {
-            $in: [null, false, withDeleted],
-          },
+          ...this.deletedFilter(includeDeleted),
           ...filtersProps,
         })
         .exec(),
@@ -146,7 +140,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     };
   }
 
-  async findOne({ filters, populate, select, sort, withDeleted }: Find<T> = {}): Promise<Result<T> | null> {
+  async findOne(filters?: Filters<T>, { populate, select, sort, includeDeleted }: FindOptions<T> = {}): Promise<Result<T> | null> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const populateProps = populate as MongoPopulate;
     const filtersProps = filters as MongoFilterQuery<T>;
@@ -154,9 +148,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     const document = await <Promise<MongoResult<T> | null>>this.model
       .findOne(
         {
-          deleted: {
-            $in: [null, false, withDeleted],
-          },
+          ...this.deletedFilter(includeDeleted),
           ...filtersProps,
         },
         select,
@@ -198,16 +190,14 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return documents.map((document) => this.toDomain(document.toObject() as MongoResult<T>));
   }
 
-  async update(id: Identificator, props: Partial<T>, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T>> {
+  async update(id: Identificator, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     
     const updatedDocument = await <Promise<MongoResult<T> | null>>this.model
       .findOneAndUpdate(
         {
           _id: id,
-          deleted: {
-            $in: [null, false, options?.withDeleted],
-          },
+          ...this.deletedFilter(options?.includeDeleted),
         },
         {
           ...props,
@@ -217,7 +207,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
           new: true,
           session: store?.session || null,
           projection: options?.select,
-          populate: options?.populate,
+          populate: options?.populate as MongoPopulate,
         }
       )
       .lean()
@@ -226,16 +216,14 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(updatedDocument);
   }
 
-  async updateOne(filters: Filters<T>, props: Partial<T>, options?: { populate?: MongoPopulate; select?: MongoProjection<T>; withDeleted?: boolean; }): Promise<Result<T> | null> {
+  async updateOne(filters: Filters<T>, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T> | null> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const filtersProps = filters as MongoFilterQuery<T>;
 
     const updatedDocument = await <Promise<MongoResult<T> | null>>this.model
       .findOneAndUpdate(
         {
-          deleted: {
-            $in: [null, false, options?.withDeleted],
-          },
+          ...this.deletedFilter(options?.includeDeleted),
           ...filtersProps,
         },
         {
@@ -246,7 +234,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
           new: true,
           session: store?.session || null,
           projection: options?.select,
-          populate: options?.populate,
+          populate: options?.populate as MongoPopulate,
         }
       )
       .lean()
@@ -255,16 +243,14 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return this.toDomain(updatedDocument) ?? null;
   }
 
-  async updateMany(filters: Filters<T>, props: Partial<T>, options?: { withDeleted?: boolean; }): Promise<number> {
+  async updateMany(filters: Filters<T>, props: Partial<T>, options?: WriteManyOptions): Promise<number> {
     const store = contextStorage.getStore() as { session?: ClientSession };
     const filtersProps = filters as MongoFilterQuery<T>;
 
     const result = await this.model
       .updateMany(
         {
-          deleted: {
-            $in: [null, false, options?.withDeleted],
-          },
+          ...this.deletedFilter(options?.includeDeleted),
           ...filtersProps,
         },
         {

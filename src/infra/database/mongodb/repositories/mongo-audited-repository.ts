@@ -1,6 +1,6 @@
 import { Model } from 'mongoose';
-import { MongoPopulate, MongoProjection, MongoRepository } from './mongo-repository';
-import { Result } from '../../../../core/protocols/repository';
+import { MongoRepository } from './mongo-repository';
+import { QueryOptions, Result } from '../../../../core/protocols/repository';
 import { Identificator } from 'src/core/protocols';
 import { AuditModel } from '../models';
 import contextStorage from '../../../../core/context/context-storage';
@@ -79,11 +79,7 @@ class MongoAuditedRepository<T> extends MongoRepository<T> {
   async update(
     id: Identificator,
     props: Partial<T>,
-    options?: {
-      populate?: MongoPopulate;
-      select?: MongoProjection<T>;
-      withDeleted?: boolean;
-    }
+    options?: QueryOptions<T>
   ): Promise<Result<T>> {
     const store = contextStorage.getStore() as { audit?: { user: string } };
     const updatedDocument = await super.update(id, props, options);
