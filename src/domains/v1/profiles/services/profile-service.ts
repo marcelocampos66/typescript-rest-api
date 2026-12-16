@@ -90,7 +90,7 @@ export class ProfileService extends Service<Profile> {
   public async syncSystemProfile(definition: SystemProfileDefinition): Promise<Result<Profile>> {
     this.ensureKnownPermissions(definition.permissions);
 
-    const existing = await this.findByKeyWithDeleted(definition.key);
+    const existing = await this.findByKeyIncludingDeleted(definition.key);
     if (!existing) {
       return this.repository.create(Profile.create({ ...definition, isSystem: true }));
     }
@@ -108,7 +108,7 @@ export class ProfileService extends Service<Profile> {
     return this.repository.update(existing.id, changes);
   }
 
-  public async findByKeyWithDeleted(key: string): Promise<Result<Profile> | null> {
+  public async findByKeyIncludingDeleted(key: string): Promise<Result<Profile> | null> {
     return this.repository.findOne({ key }, { includeDeleted: true });
   }
 

@@ -14,7 +14,7 @@ export class VerifySystemProfiles implements UseCase<void, VerifySystemProfiles.
     const issues: VerifySystemProfiles.Issue[] = [];
 
     for (const definition of SYSTEM_PROFILES) {
-      const stored = await this.profileService.findByKeyWithDeleted(definition.key);
+      const stored = await this.profileService.findByKeyIncludingDeleted(definition.key);
       if (!stored) {
         issues.push({ key: definition.key, problem: 'missing' });
         continue;
