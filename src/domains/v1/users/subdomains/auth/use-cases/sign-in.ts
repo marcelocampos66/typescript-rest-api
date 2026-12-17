@@ -28,7 +28,7 @@ export class SignIn implements UseCase<SignIn.Input, SignIn.Output> {
       throw new UnauthorizedError(AuthErrorMessages.invalidCredentials);
     }
 
-    return this.sessionService.open(String(user.id));
+    return this.sessionService.open(user.id);
   }
 }
 

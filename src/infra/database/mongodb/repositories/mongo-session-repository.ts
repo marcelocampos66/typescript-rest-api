@@ -26,11 +26,11 @@ export class MongoSessionRepository extends MongoRepository<Session> implements 
   }
 
   async revokeAllForUser(userId: Identifier, exceptSessionId?: Identifier): Promise<number> {
-    return this.updateManyWhere(
+    return this.updateMany(
       {
         userId,
         revokedAt: null,
-        ...(exceptSessionId ? { _id: { $ne: exceptSessionId } } : {}),
+        ...(exceptSessionId && { id: { not: exceptSessionId } }),
       },
       { revokedAt: new Date() },
     );

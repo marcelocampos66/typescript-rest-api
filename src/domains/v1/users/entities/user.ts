@@ -15,7 +15,7 @@ type CreateProps = {
   email: string;
   password: string;
   address?: Address;
-  profiles?: string[];
+  profiles?: Identifier[];
 };
 
 type RestoreProps = Partial<CreateProps> & {
@@ -36,7 +36,7 @@ export class User extends Entity {
   public email: string;
   public password?: string;
   public address?: Address;
-  public profiles: string[];
+  public profiles: Identifier[];
 
   private constructor(props: RestoreProps) {
     super();
@@ -70,7 +70,7 @@ export class User extends Entity {
     return new User(props);
   }
 
-  update(changes: UserChanges): UserChanges {
+  public update(changes: UserChanges): UserChanges {
     const applied: UserChanges = {};
     if (changes.name !== undefined) {
       User.assertName(changes.name);
@@ -87,12 +87,12 @@ export class User extends Entity {
     return applied;
   }
 
-  assignProfiles(profileIds: string[]): string[] {
+  public assignProfiles(profileIds: Identifier[]): Identifier[] {
     this.profiles = User.uniqueIds(profileIds);
     return this.profiles;
   }
 
-  private static uniqueIds(ids: unknown[]): string[] {
+  private static uniqueIds(ids: unknown[]): Identifier[] {
     return [...new Set(ids.map(String))];
   }
 

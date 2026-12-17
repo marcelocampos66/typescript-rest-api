@@ -7,11 +7,46 @@ type EntityFields<T> = {
   [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: T[K];
 };
 
-type FilterValue<V> = V | null | (NonNullable<V> extends readonly (infer E)[] ? E : never);
-
 export type EntityField<T> = keyof EntityFields<T>;
 
-export type Filters<T> = { [K in EntityField<T>]?: FilterValue<T[K]> };
+export type ComparableFilter<V> = {
+  not?: V | null;
+  in?: readonly V[];
+  notIn?: readonly V[];
+  lt?: V;
+  lte?: V;
+  gt?: V;
+  gte?: V;
+};
+
+export type StringFilter = ComparableFilter<string> & (
+  | { contains: string; mode?: 'insensitive' }
+  | { contains?: never; mode?: never }
+);
+
+export type BooleanFilter = {
+  not?: boolean | null;
+};
+
+export type ListFilter<E> = {
+  has?: E;
+  hasSome?: readonly E[];
+  hasEvery?: readonly E[];
+  isEmpty?: boolean;
+};
+
+export type FieldFilter<V> =
+  NonNullable<V> extends readonly (infer E)[] ? V | null | ListFilter<E>
+  : NonNullable<V> extends string ? V | null | StringFilter
+  : NonNullable<V> extends number | bigint | Date ? V | null | ComparableFilter<NonNullable<V>>
+  : NonNullable<V> extends boolean ? V | null | BooleanFilter
+  : V | null;
+
+export type Filters<T> = { [K in EntityField<T>]?: FieldFilter<T[K]> } & {
+  AND?: Filters<T> | readonly Filters<T>[];
+  OR?: readonly Filters<T>[];
+  NOT?: Filters<T> | readonly Filters<T>[];
+};
 
 export type SortOrder = 'asc' | 'desc' | 1 | -1 | 'ascending' | 'descending';
 
@@ -31,8 +66,11 @@ export type PageRequest = {
   size: number;
 };
 
-export type QueryOptions<T> = {
-  select?: readonly EntityField<T>[];
+export type FieldSelection<T> =
+  | { select?: readonly EntityField<T>[]; omit?: never }
+  | { omit?: readonly EntityField<T>[]; select?: never };
+
+export type QueryOptions<T> = FieldSelection<T> & {
   includeDeleted?: boolean;
 };
 

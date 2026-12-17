@@ -17,7 +17,7 @@ export class AssignProfiles implements UseCase<AssignProfiles.Input, AssignProfi
 
   async execute({ userId, profileIds }: AssignProfiles.Input): Promise<AssignProfiles.Output> {
     const requested = [...new Set(profileIds)];
-    const found = new Set((await this.profileService.findByIds(requested)).map((profile) => String(profile.id)));
+    const found = new Set((await this.profileService.findByIds(requested)).map((profile) => profile.id));
     const unknown = requested.filter((id) => !found.has(id));
     if (unknown.length) {
       throw new ValidationError(`${UsersErrorMessages.unknownProfiles}: ${unknown.join(', ')}`);

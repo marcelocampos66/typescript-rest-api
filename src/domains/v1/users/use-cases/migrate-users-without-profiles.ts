@@ -20,7 +20,7 @@ export class MigrateUsersWithoutProfiles implements UseCase<void, MigrateUsersWi
       throw new NotFoundError(`${UsersErrorMessages.systemProfileMissing}: ${DEFAULT_PROFILE_KEY}`);
     }
 
-    const migrated = await this.userService.assignProfileToUsersWithoutProfiles(String(defaultProfile.id));
+    const migrated = await this.userService.assignProfileToUsersWithoutProfiles(defaultProfile.id);
 
     return { migrated };
   }

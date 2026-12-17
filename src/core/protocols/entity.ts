@@ -1,4 +1,4 @@
-export type Identifier = string | number | unknown;
+export type Identifier = string;
 
 export class Entity {
   public id?: Identifier;

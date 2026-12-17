@@ -36,6 +36,28 @@ export type MongoQueryOptions<T> = {
   includeDeleted?: boolean;
 };
 
+const COMPARISON_OPERATORS: Record<string, string> = {
+  not: '$ne',
+  in: '$in',
+  notIn: '$nin',
+  lt: '$lt',
+  lte: '$lte',
+  gt: '$gt',
+  gte: '$gte',
+};
+
+const FILTER_OPERATORS = new Set([
+  ...Object.keys(COMPARISON_OPERATORS),
+  'contains',
+  'mode',
+  'has',
+  'hasSome',
+  'hasEvery',
+  'isEmpty',
+]);
+
+type FilterObject = Record<string, unknown>;
+
 class MongoBaseRepositoryHelpers {
   static formatDocument<T>(document: MongoResult<T>): Result<T> {
     if (!document) return;
@@ -43,7 +65,7 @@ class MongoBaseRepositoryHelpers {
 
     return {
       ...documentData,
-      id: _id,
+      id: _id === undefined ? undefined : String(_id),
     } as Result<T>
   }
 }
@@ -60,17 +82,88 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return { deleted: { $in: [null, false, includeDeleted] } };
   }
 
-  protected toMongoFilter(filters: Filters<T> = {}): MongoFilterQuery<T> {
-    const { id, ...fields } = filters as Record<string, unknown>;
-
-    return (id === undefined ? fields : { ...fields, _id: id }) as MongoFilterQuery<T>;
+  protected toMongoFilter(filters: Filters<T> = {} as Filters<T>): MongoFilterQuery<T> {
+    return this.translateFilters(filters as FilterObject) as MongoFilterQuery<T>;
   }
 
-  protected toMongoOptions({ select, sort, includeDeleted }: FindOptions<T> = {}): MongoQueryOptions<T> {
+  private translateFilters(filters: FilterObject): FilterObject {
+    const query: FilterObject = {};
+    const and: FilterObject[] = [];
+
+    for (const [key, value] of Object.entries(filters)) {
+      if (value === undefined) continue;
+
+      if (key === 'AND') {
+        and.push(...this.toFilterList(value).map((filter) => this.translateFilters(filter)));
+      } else if (key === 'OR') {
+        const or = this.toFilterList(value).map((filter) => this.translateFilters(filter));
+        and.push(or.length ? { $or: or } : { _id: { $in: [] } });
+      } else if (key === 'NOT') {
+        const not = this.toFilterList(value).map((filter) => this.translateFilters(filter));
+        if (not.length) and.push({ $nor: not });
+      } else if (this.isOperatorObject(value)) {
+        const condition = this.translateOperators(value);
+        if (Object.keys(condition).length) query[this.toMongoField(key)] = condition;
+      } else {
+        query[this.toMongoField(key)] = value;
+      }
+    }
+
+    return and.length ? { ...query, $and: and } : query;
+  }
+
+  private translateOperators(operators: FilterObject): FilterObject {
+    const condition: FilterObject = {};
+    const all: unknown[] = [];
+
+    for (const [operator, value] of Object.entries(operators)) {
+      if (value === undefined) continue;
+
+      if (operator in COMPARISON_OPERATORS) {
+        condition[COMPARISON_OPERATORS[operator]] = value;
+      } else if (operator === 'contains') {
+        condition.$regex = this.escapeRegex(String(value));
+        if (operators.mode === 'insensitive') condition.$options = 'i';
+      } else if (operator === 'has') {
+        all.push(value);
+      } else if (operator === 'hasEvery') {
+        all.push(...(value as unknown[]));
+      } else if (operator === 'hasSome') {
+        condition.$in = value;
+      } else if (operator === 'isEmpty') {
+        Object.assign(condition, value ? { $size: 0 } : { $exists: true, $not: { $size: 0 } });
+      }
+    }
+
+    if (all.length) condition.$all = all;
+
+    return condition;
+  }
+
+  private isOperatorObject(value: unknown): value is FilterObject {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+
+    return Object.keys(value).every((key) => FILTER_OPERATORS.has(key));
+  }
+
+  private toFilterList(value: unknown): FilterObject[] {
+    return (Array.isArray(value) ? value : [value]) as FilterObject[];
+  }
+
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  protected toMongoOptions({ select, omit, sort, includeDeleted }: FindOptions<T> = {}): MongoQueryOptions<T> {
+    const projection = select ?? omit;
+
     return {
       includeDeleted,
-      ...(select && {
-        select: Object.fromEntries(select.map((field) => [this.toMongoField(field), 1])) as MongoProjection<T>,
+      ...(projection && {
+        select: Object.fromEntries(projection.map((field) => [this.toMongoField(field), select ? 1 : 0])) as MongoProjection<T>,
       }),
       ...(sort && {
         sort: Object.fromEntries(Object.entries(sort).map(([field, order]) => [this.toMongoField(field), order])) as MongoSort,

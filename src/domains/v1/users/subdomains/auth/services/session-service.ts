@@ -51,7 +51,7 @@ export class SessionService extends Service<Session> {
     }
 
     if (!this.secureToken.matches(secret, session.tokenHash)) {
-      await this.revoke(String(session.id), session.userId);
+      await this.revoke(session.id, session.userId);
       throw this.invalidRefreshToken();
     }
 
@@ -69,7 +69,7 @@ export class SessionService extends Service<Session> {
 
     const rotated = await this.sessionRepository.rotateToken(session.id, currentTokenHash, changes);
     if (!rotated) {
-      await this.revoke(String(session.id), session.userId);
+      await this.revoke(session.id, session.userId);
       throw this.invalidRefreshToken();
     }
 
@@ -90,7 +90,7 @@ export class SessionService extends Service<Session> {
   }
 
   private async credentialsFor(session: Result<Session>, secret: string): Promise<SessionCredentials> {
-    const payload: Payload = { id: session.userId, sid: String(session.id) };
+    const payload: Payload = { id: session.userId, sid: session.id };
 
     return {
       accessToken: await this.jwtCrypto.encrypt(payload),

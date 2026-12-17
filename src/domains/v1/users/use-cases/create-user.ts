@@ -27,7 +27,7 @@ export class CreateUser implements UseCase<CreateUser.Input, CreateUser.Output> 
       email,
       password: await this.crypto.encrypt(password),
       address,
-      profiles: defaultProfile ? [String(defaultProfile.id)] : [],
+      profiles: defaultProfile ? [defaultProfile.id] : [],
     });
 
     return this.userService.register(user);

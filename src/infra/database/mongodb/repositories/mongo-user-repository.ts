@@ -1,4 +1,5 @@
 import { injectable } from '../../../../core/dependency-injection';
+import { Identifier } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { User } from '../../../../domains/v1/users/entities';
 import { UserRepository } from '../../../../domains/v1/users/repositories';
@@ -17,8 +18,8 @@ export class MongoUserRepository extends MongoRepository<User> implements UserRe
     return data && User.restore(data);
   }
 
-  async hasUsersWithProfile(profileId: string): Promise<boolean> {
-    const user = await this.findOne({ profiles: profileId }, { select: ['id'] });
+  async hasUsersWithProfile(profileId: Identifier): Promise<boolean> {
+    const user = await this.findOne({ profiles: { has: profileId } }, { select: ['id'] });
 
     return Boolean(user);
   }

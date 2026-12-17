@@ -1,7 +1,7 @@
 import { Entity, Identifier } from '../../../../../../core/protocols';
 
 type CreateProps = {
-  userId: string;
+  userId: Identifier;
   tokenHash: string;
   ttlSeconds: number;
   now?: Date;
@@ -25,7 +25,7 @@ export type SessionChanges = {
 };
 
 export class Session extends Entity {
-  public userId: string;
+  public userId: Identifier;
   public tokenHash: string;
   public expiresAt: Date;
   public revokedAt?: Date;

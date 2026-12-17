@@ -23,6 +23,6 @@ export class MongoProfileRepository extends MongoRepository<Profile> implements 
       return [];
     }
 
-    return this.listWhere({ _id: { $in: ids } });
+    return this.list({ id: { in: ids } });
   }
 }

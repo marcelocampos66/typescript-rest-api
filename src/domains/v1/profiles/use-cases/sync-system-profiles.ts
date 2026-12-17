@@ -14,7 +14,7 @@ export class SyncSystemProfiles implements UseCase<void, SyncSystemProfiles.Outp
     const synced: SyncSystemProfiles.Output = [];
     for (const definition of SYSTEM_PROFILES) {
       const profile = await this.profileService.syncSystemProfile(definition);
-      synced.push({ key: profile.key, id: String(profile.id) });
+      synced.push({ key: profile.key, id: profile.id });
     }
 
     return synced;

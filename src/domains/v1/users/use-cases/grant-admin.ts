@@ -25,15 +25,15 @@ export class GrantAdmin implements UseCase<GrantAdmin.Input, GrantAdmin.Output> 
       throw new NotFoundError(UsersErrorMessages.notFound);
     }
 
-    const adminProfileId = String(adminProfile.id);
+    const adminProfileId = adminProfile.id;
     if (user.profiles.includes(adminProfileId)) {
-      return { userId: String(user.id), status: 'already-admin' };
+      return { userId: user.id, status: 'already-admin' };
     }
 
-    await this.userService.assignProfiles(String(user.id), [...user.profiles, adminProfileId]);
-    this.profileService.invalidateUserPermissions(String(user.id));
+    await this.userService.assignProfiles(user.id, [...user.profiles, adminProfileId]);
+    this.profileService.invalidateUserPermissions(user.id);
 
-    return { userId: String(user.id), status: 'granted' };
+    return { userId: user.id, status: 'granted' };
   }
 }
 

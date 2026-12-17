@@ -18,7 +18,7 @@ export class RefreshSession implements UseCase<RefreshSession.Input, RefreshSess
 
     const user = await this.userService.findById(session.userId, { select: ['id'] });
     if (!user) {
-      await this.sessionService.revoke(String(session.id), session.userId);
+      await this.sessionService.revoke(session.id, session.userId);
       throw new UnauthorizedError(AuthErrorMessages.invalidRefreshToken);
     }
 
