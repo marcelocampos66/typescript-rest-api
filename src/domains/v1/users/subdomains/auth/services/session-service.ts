@@ -1,4 +1,5 @@
 import { inject, injectable } from '../../../../../../core/dependency-injection';
+import { Identifier } from '../../../../../../core/protocols';
 import { Service } from '../../../../../../core/base';
 import { Result } from '../../../../../../core/protocols/repository';
 import {
@@ -31,7 +32,7 @@ export class SessionService extends Service<Session> {
     super(sessionRepository);
   }
 
-  public async open(userId: string): Promise<SessionCredentials> {
+  public async open(userId: Identifier): Promise<SessionCredentials> {
     const secret = this.secureToken.generate();
     const session = await this.repository.create(Session.create({
       userId,
@@ -76,7 +77,7 @@ export class SessionService extends Service<Session> {
     return this.credentialsFor(rotated, secret);
   }
 
-  public async revoke(sessionId: string, userId: string): Promise<void> {
+  public async revoke(sessionId: Identifier, userId: Identifier): Promise<void> {
     const session = await this.repository.findById(sessionId);
     if (!session || session.userId !== userId || session.revokedAt) {
       return;
@@ -85,7 +86,7 @@ export class SessionService extends Service<Session> {
     await this.repository.update(sessionId, session.revoke());
   }
 
-  public async revokeAllForUser(userId: string, exceptSessionId?: string): Promise<number> {
+  public async revokeAllForUser(userId: Identifier, exceptSessionId?: Identifier): Promise<number> {
     return this.sessionRepository.revokeAllForUser(userId, exceptSessionId);
   }
 
@@ -99,7 +100,7 @@ export class SessionService extends Service<Session> {
     };
   }
 
-  private parse(refreshToken: string): { sessionId: string; secret: string } {
+  private parse(refreshToken: string): { sessionId: Identifier; secret: string } {
     const separator = refreshToken.indexOf('.');
     const sessionId = refreshToken.slice(0, separator);
     const secret = refreshToken.slice(separator + 1);

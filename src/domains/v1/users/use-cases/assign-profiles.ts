@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { UseCase } from '../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { ValidationError } from '../../../../core/errors';
@@ -32,8 +32,8 @@ export class AssignProfiles implements UseCase<AssignProfiles.Input, AssignProfi
 
 declare namespace AssignProfiles {
   type Input = {
-    userId: string;
-    profileIds: string[];
+    userId: Identifier;
+    profileIds: Identifier[];
   }
 
   type Output = Result<User>;

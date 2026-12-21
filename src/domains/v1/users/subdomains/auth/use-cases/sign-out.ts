@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../../../core/dependency-injection';
-import { UseCase } from '../../../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../../../core/dependency-injection/tokens';
 import { SessionService } from '../services';
 
@@ -16,7 +16,7 @@ export class SignOut implements UseCase<SignOut.Input, void> {
 
 declare namespace SignOut {
   type Input = {
-    userId: string;
-    sessionId: string;
+    userId: Identifier;
+    sessionId: Identifier;
   }
 }

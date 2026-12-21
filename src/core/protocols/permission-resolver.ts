@@ -1,3 +1,5 @@
+import { Identifier } from './entity';
+
 export interface PermissionResolver {
-  getPermissions(userId: string): Promise<Set<string>>;
+  getPermissions(userId: Identifier): Promise<Set<string>>;
 }

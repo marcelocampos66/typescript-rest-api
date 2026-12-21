@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { UseCase } from '../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { UserService } from '../services';
 import { SessionService } from '../subdomains/auth/services';
@@ -22,8 +22,8 @@ export class UpdateUser implements UseCase<UpdateUser.Input, void> {
 
 declare namespace UpdateUser {
   type Input = {
-    userId: string;
-    sessionId: string;
+    userId: Identifier;
+    sessionId: Identifier;
     name?: string;
     email?: string;
     password?: string;

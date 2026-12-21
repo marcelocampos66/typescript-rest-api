@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { UseCase } from '../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { NotFoundError } from '../../../../core/errors';
 import { UserService } from '../services';
@@ -28,6 +28,6 @@ export class DisableUser implements UseCase<DisableUser.Input, void> {
 
 declare namespace DisableUser {
   type Input = {
-    userId: string;
+    userId: Identifier;
   }
 }

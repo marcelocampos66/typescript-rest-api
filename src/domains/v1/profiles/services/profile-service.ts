@@ -1,4 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
+import { Identifier } from '../../../../core/protocols';
 import { Service } from '../../../../core/base';
 import { PermissionCatalog } from '../../../../core/authorization';
 import { Result } from '../../../../core/protocols/repository';
@@ -39,7 +40,7 @@ export class ProfileService extends Service<Profile> {
     return this.permissionCatalog.list();
   }
 
-  public async getUserPermissions(userId: string): Promise<Set<string>> {
+  public async getUserPermissions(userId: Identifier): Promise<Set<string>> {
     const user = await this.userService.findById(userId, { select: ['profiles'] });
     if (!user?.profiles?.length) {
       return new Set();
@@ -62,7 +63,7 @@ export class ProfileService extends Service<Profile> {
     return this.repository.create(profile);
   }
 
-  public async updateProfile(profileId: string, data: ProfileService.UpdateProfileInput): Promise<Result<Profile>> {
+  public async updateProfile(profileId: Identifier, data: ProfileService.UpdateProfileInput): Promise<Result<Profile>> {
     if (data.permissions) {
       this.ensureKnownPermissions(data.permissions);
     }
@@ -75,7 +76,7 @@ export class ProfileService extends Service<Profile> {
     return updatedProfile;
   }
 
-  public async deleteProfile(profileId: string): Promise<void> {
+  public async deleteProfile(profileId: Identifier): Promise<void> {
     const profile = await this.findProfile(profileId);
     profile.ensureRemovable();
 
@@ -116,11 +117,11 @@ export class ProfileService extends Service<Profile> {
     return this.repository.findOne({ key });
   }
 
-  public async findByIds(ids: string[]): Promise<Result<Profile>[]> {
+  public async findByIds(ids: Identifier[]): Promise<Result<Profile>[]> {
     return this.profileRepository.listByIds(ids);
   }
 
-  public invalidateUserPermissions(userId: string): void {
+  public invalidateUserPermissions(userId: Identifier): void {
     this.permissionsCache.delete(userId);
   }
 
@@ -131,7 +132,7 @@ export class ProfileService extends Service<Profile> {
     }
   }
 
-  private async findProfile(profileId: string): Promise<Result<Profile>> {
+  private async findProfile(profileId: Identifier): Promise<Result<Profile>> {
     const profile = await this.repository.findById(profileId);
     if (!profile) {
       throw new NotFoundError(ProfilesErrorMessages.notFound);

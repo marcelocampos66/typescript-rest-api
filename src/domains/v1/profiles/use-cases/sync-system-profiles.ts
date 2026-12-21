@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { UseCase } from '../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { ProfileService } from '../services';
 import { SYSTEM_PROFILES } from '../helpers/constants';
@@ -22,5 +22,5 @@ export class SyncSystemProfiles implements UseCase<void, SyncSystemProfiles.Outp
 }
 
 declare namespace SyncSystemProfiles {
-  type Output = { key: string; id: string }[];
+  type Output = { key: string; id: Identifier }[];
 }

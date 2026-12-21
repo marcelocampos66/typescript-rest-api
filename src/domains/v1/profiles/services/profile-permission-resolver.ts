@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { PermissionResolver } from '../../../../core/protocols';
+import { PermissionResolver, Identifier } from '../../../../core/protocols';
 import { Cache } from '../../../../data/protocols/cache';
 import { CacheInstanceTokens, ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { ProfileService } from './profile-service';
@@ -11,7 +11,7 @@ export class ProfilePermissionResolver implements PermissionResolver {
     @inject(CacheInstanceTokens.PERMISSIONS_CACHE) private readonly permissionsCache: Cache<Set<string>>,
   ) {}
 
-  public async getPermissions(userId: string): Promise<Set<string>> {
+  public async getPermissions(userId: Identifier): Promise<Set<string>> {
     return this.permissionsCache.getOrLoad(userId, () => this.profileService.getUserPermissions(userId));
   }
 }

@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../../../core/dependency-injection';
-import { UseCase } from '../../../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../../../core/dependency-injection/tokens';
 import { SessionService } from '../services';
 
@@ -16,6 +16,6 @@ export class SignOutEverywhere implements UseCase<SignOutEverywhere.Input, void>
 
 declare namespace SignOutEverywhere {
   type Input = {
-    userId: string;
+    userId: Identifier;
   }
 }

@@ -1,4 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
+import { Identifier } from '../../../../core/protocols';
 import { Crypto } from '../../../../data/protocols/cryptography';
 import { UserRepository } from '../repositories';
 import { User, UserChanges } from '../entities';
@@ -33,11 +34,11 @@ export class UserService extends Service<User> {
     return this.userRepository.findByEmailWithPassword(email);
   }
 
-  public async hasUsersWithProfile(profileId: string): Promise<boolean> {
+  public async hasUsersWithProfile(profileId: Identifier): Promise<boolean> {
     return this.userRepository.hasUsersWithProfile(profileId);
   }
 
-  public async assignProfileToUsersWithoutProfiles(profileId: string): Promise<number> {
+  public async assignProfileToUsersWithoutProfiles(profileId: Identifier): Promise<number> {
     return this.repository.updateMany({ profiles: null }, { profiles: [profileId] });
   }
 
@@ -47,7 +48,7 @@ export class UserService extends Service<User> {
     return this.repository.create(user);
   }
 
-  public async updateUser(userId: string, data: UserService.UpdateUserInput): Promise<void> {
+  public async updateUser(userId: Identifier, data: UserService.UpdateUserInput): Promise<void> {
     const user = await this.findUser(userId);
 
     if (data.email !== undefined && data.email !== user.email) {
@@ -65,14 +66,14 @@ export class UserService extends Service<User> {
     }
   }
 
-  public async assignProfiles(userId: string, profileIds: string[]): Promise<Result<User>> {
+  public async assignProfiles(userId: Identifier, profileIds: Identifier[]): Promise<Result<User>> {
     const user = await this.findUser(userId);
     const profiles = user.assignProfiles(profileIds);
 
     return this.repository.update(userId, { profiles });
   }
 
-  private async findUser(userId: string): Promise<Result<User>> {
+  private async findUser(userId: Identifier): Promise<Result<User>> {
     const user = await super.findById(userId);
     if (!user) {
       throw new NotFoundError(UsersErrorMessages.notFound);

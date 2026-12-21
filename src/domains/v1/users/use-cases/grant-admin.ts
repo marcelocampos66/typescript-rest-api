@@ -1,5 +1,5 @@
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { UseCase } from '../../../../core/protocols';
+import { UseCase, Identifier } from '../../../../core/protocols';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { NotFoundError } from '../../../../core/errors';
 import { UserService } from '../services';
@@ -41,7 +41,7 @@ declare namespace GrantAdmin {
   type Input = { email: string };
 
   type Output = {
-    userId: string;
+    userId: Identifier;
     status: 'granted' | 'already-admin';
   };
 }
