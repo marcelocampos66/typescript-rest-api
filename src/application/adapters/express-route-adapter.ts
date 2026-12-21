@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { HttpResponse, Controller, CacheOptions, RouteOptions } from '../../core/protocols';
 import contextStorage from '../../core/context/context-storage';
 import { TransactionHandler } from '../../data/protocols/database';
+import { AuditAuthors } from '../../data/protocols/audit';
 
 class RollbackSignal {
   constructor(public readonly httpResponse: HttpResponse) {}
@@ -82,7 +83,7 @@ export const expressRouteAdapter = (
 
     try {
       const httpResponse = await contextStorage.store(
-        { audit: { user: httpRequest.auth ? httpRequest.auth.id : null } },
+        { audit: { user: httpRequest.auth?.id || AuditAuthors.ANONYMOUS } },
         async () => {
           if (!options?.transactional) {
             return execute();

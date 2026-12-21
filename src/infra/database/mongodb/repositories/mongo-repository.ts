@@ -21,7 +21,7 @@ import {
   WriteManyOptions,
   EntityField,
 } from '../../../../core/protocols/repository';
-import { Identifier } from 'src/core/protocols/entity';
+import { Identifier } from '../../../../core/protocols/entity';
 import contextStorage from '../../../../core/context/context-storage';
 
 export type MongoFilterQuery<T> = FilterQuery<T>;
@@ -78,7 +78,7 @@ export class MongoRepository<T> implements FindByIdRepository<T>, ListRepository
     return MongoBaseRepositoryHelpers.formatDocument<T>(document);
   }
 
-  private deletedFilter(includeDeleted?: boolean) {
+  protected deletedFilter(includeDeleted?: boolean) {
     return { deleted: { $in: [null, false, includeDeleted] } };
   }
 

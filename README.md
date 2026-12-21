@@ -35,7 +35,7 @@ O projeto segue princípios de **Clean Architecture** e **Domain-Driven Design (
 
 - **`src/application/`** — Ponto de entrada da aplicação (`server.ts`), composition root (`dependency-injection/`, que liga cada contrato à sua implementação), adaptadores (Express), e configurações (env, logger).
 - **`src/core/`** — Núcleo da aplicação contendo classes base (`Controller`, `Service`), protocolos/interfaces, container e tokens de injeção de dependência, middlewares reutilizáveis (autenticação, autorização, validação, content-type) e tratamento padronizado de erros HTTP.
-- **`src/data/`** — Camada de protocolos de dados, definindo contratos para broker servers, criptografia e banco de dados.
+- **`src/data/`** — Camada de protocolos de dados, definindo contratos para broker servers, criptografia, banco de dados e auditoria.
 - **`src/domains/`** — Domínios de negócio versionados (`v1/`). O domínio de **Users** contém entidades, controllers, services, repositories, use-cases, consumers, validators e subdomínios (autenticação).
 - **`src/infra/`** — Implementações concretas de infraestrutura: conexão com MongoDB, servidor RabbitMQ e criptografia.
 - **`src/routes/`** — Configuração centralizada de rotas.
@@ -50,6 +50,7 @@ O projeto segue princípios de **Clean Architecture** e **Domain-Driven Design (
 - **Event-driven:** Integração com RabbitMQ para processamento assíncrono de eventos (ex: `UserCreatedConsumer`).
 - **Versionamento de API:** Rotas organizadas sob `/v1/`, permitindo evolução sem quebrar contratos.
 - **Suporte a transações:** Operações críticas executáveis de forma transacional no MongoDB.
+- **Auditoria opcional por collection:** repositórios que estendem `MongoAuditedRepository` registram autor, data e o antes e depois de cada alteração.
 - **Docker-ready:** Dockerfiles para produção e desenvolvimento.
 
 ## Endpoints Disponíveis
@@ -127,6 +128,27 @@ sync antes de iniciar a API sempre que as definições mudarem.
 O `grant-admin` roda em outro processo, então a API em execução só enxerga a nova permissão quando o cache
 de permissões daquele usuário expira (`PERMISSIONS_CACHE_TTL_MS`, 60s por padrão), ou na hora, se o
 usuário ainda não tiver usado a API.
+
+## Auditoria
+
+As alterações em **usuários** e **perfis** são registradas na collection `audits`. Para auditar outra
+collection, o repositório dela estende `MongoAuditedRepository` em vez de `MongoRepository`; os demais
+(como as sessões) não geram auditoria.
+
+- **Cada registro** traz `entity`, `operation`, `registry` (id do documento), `modifiedBy`, `auditedAt` e,
+  em `changes`, só os campos alterados, com o valor anterior (`before`) e o novo (`after`). Uma escrita que
+  não muda nada não gera registro.
+- **Operações:** `INSERT`, `UPDATE`, `LOGICAL_DELETE`, `LOGICAL_RESTORE`, `HARD_DELETE`, e as em lote
+  `INSERT_MANY` (lista de ids em `registries`) e `UPDATE_MANY` (o filtro em `filter`, a quantidade em
+  `affected` e os novos valores).
+- **Autor (`modifiedBy`):** o id do usuário logado; `anonymous` em rotas sem login (como o sign-up);
+  `system:<script>` nos scripts (ex.: `system:access:grant-admin`); `system` sem contexto (ex.: consumers).
+- **Campos sensíveis** declarados no repositório (`sensitiveFields`, hoje o `password` do usuário) aparecem
+  como `[REDACTED]`, sem o valor.
+- **A escrita e a auditoria acontecem na mesma transação:** se a auditoria falhar, a escrita é desfeita.
+  Por isso o MongoDB precisa ser um replica set, como já exigem as rotas transacionais.
+- Ainda não há endpoint para consultar a auditoria nem prazo de retenção; os registros guardam dados
+  pessoais antigos (nome, e-mail, endereço).
 
 ## Rodando o app via Docker
 

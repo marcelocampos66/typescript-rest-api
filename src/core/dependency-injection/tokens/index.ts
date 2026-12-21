@@ -46,6 +46,7 @@ export enum AuthorizationInstanceTokens {
 export enum DatabaseInstanceTokens {
   TRANSACTION_HANDLER = 'TransactionHandler',
   CLIENT_PROVIDER = 'ClientProvider',
+  AUDIT_LOGGER = 'AuditLogger',
 }
 
 export enum LoggerInstanceTokens {

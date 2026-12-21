@@ -16,6 +16,8 @@ import { MongoProfileRepository, MongoSessionRepository, MongoUserRepository } f
 import { SessionRepository } from '../../../domains/v1/users/subdomains/auth/repositories';
 import { TransactionHandler } from '../../../data/protocols/database';
 import { MongoTransactionHandler } from '../../../infra/database/mongodb/mongo-transaction-handler';
+import { AuditLogger } from '../../../data/protocols/audit';
+import { MongoAuditLogger } from '../../../infra/database/mongodb/mongo-audit-logger';
 import { ClientProvider } from '../../../data/protocols/database';
 import { MongoClientProvider } from '../../../infra/database/mongodb/mongo-client-provider';
 import { Logger } from '../../../core/protocols';
@@ -27,6 +29,8 @@ export const registerInfraModule = () => {
   container.registerSingleton<ClientProvider>(DatabaseInstanceTokens.CLIENT_PROVIDER, MongoClientProvider);
 
   container.registerSingleton<TransactionHandler>(DatabaseInstanceTokens.TRANSACTION_HANDLER, MongoTransactionHandler);
+
+  container.registerSingleton<AuditLogger>(DatabaseInstanceTokens.AUDIT_LOGGER, MongoAuditLogger);
 
   container.register<UserRepository>(ContainerInstanceTokens.USER_REPOSITORY_V1, MongoUserRepository);
   container.register<ProfileRepository>(ContainerInstanceTokens.PROFILE_REPOSITORY_V1, MongoProfileRepository);

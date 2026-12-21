@@ -5,6 +5,8 @@ import { DatabaseInstanceTokens, LoggerInstanceTokens } from '../../core/depende
 import { ClientProvider } from '../../data/protocols/database';
 import { Logger } from '../../core/protocols';
 import { AppError } from '../../core/errors';
+import contextStorage from '../../core/context/context-storage';
+import { scriptAuthor } from '../../data/protocols/audit';
 
 export const runScript = async (name: string, work: () => Promise<unknown>): Promise<void> => {
   registerCoreModule();
@@ -17,7 +19,7 @@ export const runScript = async (name: string, work: () => Promise<unknown>): Pro
 
   try {
     await clientProvider.connect({ dbName: MONGO_DB_NAME, appName: `${APP_NAME}:${name}` });
-    const result = await work();
+    const result = await contextStorage.store({ audit: { user: scriptAuthor(name) } }, work);
     logger.info(`${name}: done`, { result });
   } catch (error) {
     exitCode = 1;
