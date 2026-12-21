@@ -1,5 +1,7 @@
 import { Entity, Identifier } from '../../../../core/protocols';
 import { ForbiddenError, ValidationError } from '../../../../core/errors';
+import { assertFilled } from '../../../../core/helpers/assertions';
+import { unique } from '../../../../core/helpers/collections';
 import { ProfilesErrorMessages } from '../helpers/enums';
 import { SystemProfileDefinition } from '../helpers/constants';
 
@@ -39,7 +41,7 @@ export class Profile extends Entity {
     if (props.updatedAt !== undefined) this.updatedAt = props.updatedAt;
     this.key = props.key;
     this.name = props.name;
-    this.permissions = [...new Set(props.permissions ?? [])];
+    this.permissions = unique(props.permissions ?? []);
     this.isSystem = props.isSystem ?? false;
     if (props.description !== undefined) {
       this.description = props.description;
@@ -50,7 +52,7 @@ export class Profile extends Entity {
     if (!KEY_PATTERN.test(props.key ?? '')) {
       throw new ValidationError(ProfilesErrorMessages.invalidKey);
     }
-    Profile.assertName(props.name);
+    assertFilled(props.name, ProfilesErrorMessages.nameRequired);
 
     return new Profile(props);
   }
@@ -64,14 +66,14 @@ export class Profile extends Entity {
 
     const applied: ProfileChanges = {};
     if (changes.name !== undefined) {
-      Profile.assertName(changes.name);
+      assertFilled(changes.name, ProfilesErrorMessages.nameRequired);
       this.name = applied.name = changes.name;
     }
     if (changes.description !== undefined) {
       this.description = applied.description = changes.description;
     }
     if (changes.permissions !== undefined) {
-      this.permissions = applied.permissions = [...new Set(changes.permissions)];
+      this.permissions = applied.permissions = unique(changes.permissions);
     }
 
     return applied;
@@ -96,14 +98,14 @@ export class Profile extends Entity {
 
     const applied: ProfileChanges = {};
     if (differences.includes('name')) {
-      Profile.assertName(definition.name);
+      assertFilled(definition.name, ProfilesErrorMessages.nameRequired);
       this.name = applied.name = definition.name;
     }
     if (differences.includes('description')) {
       this.description = applied.description = definition.description;
     }
     if (differences.includes('permissions')) {
-      this.permissions = applied.permissions = [...new Set(definition.permissions)];
+      this.permissions = applied.permissions = unique(definition.permissions);
     }
 
     return applied;
@@ -116,12 +118,6 @@ export class Profile extends Entity {
   private ensureEditable(): void {
     if (this.isSystem) {
       throw new ForbiddenError(ProfilesErrorMessages.systemProfileImmutable);
-    }
-  }
-
-  private static assertName(name: string): void {
-    if (!name?.trim()) {
-      throw new ValidationError(ProfilesErrorMessages.nameRequired);
     }
   }
 }

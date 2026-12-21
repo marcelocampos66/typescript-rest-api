@@ -15,7 +15,7 @@ export class MongoUserRepository extends MongoRepository<User> implements UserRe
   protected toDomain(document: MongoResult<User>): Result<User> {
     const data = super.toDomain(document);
 
-    return data && User.restore(data);
+    return data && User.restore({ ...data, profiles: data.profiles?.map(String) });
   }
 
   async hasUsersWithProfile(profileId: Identifier): Promise<boolean> {

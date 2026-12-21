@@ -1,5 +1,7 @@
 import { Entity, Identifier } from '../../../../core/protocols';
 import { ValidationError } from '../../../../core/errors';
+import { assertFilled } from '../../../../core/helpers/assertions';
+import { unique } from '../../../../core/helpers/collections';
 import { UsersErrorMessages } from '../helpers/enums';
 
 export type Address = {
@@ -22,7 +24,6 @@ type RestoreProps = Partial<CreateProps> & {
   id?: Identifier;
   createdAt?: Date;
   updatedAt?: Date;
-  profiles?: unknown[];
 };
 
 export type UserChanges = {
@@ -40,19 +41,19 @@ export class User extends Entity {
 
   private constructor(props: RestoreProps) {
     super();
-    if (props.id !== undefined) this.id = props.id;
-    if (props.createdAt !== undefined) this.createdAt = props.createdAt;
-    if (props.updatedAt !== undefined) this.updatedAt = props.updatedAt;
-    if (props.name !== undefined) this.name = props.name;
-    if (props.email !== undefined) this.email = props.email;
-    if (props.password !== undefined) this.password = props.password;
-    if (props.address !== undefined) this.address = props.address;
-    this.profiles = User.uniqueIds(props.profiles ?? []);
+    if (Boolean(props.id)) this.id = props.id;
+    if (Boolean(props.createdAt)) this.createdAt = props.createdAt;
+    if (Boolean(props.updatedAt)) this.updatedAt = props.updatedAt;
+    if (Boolean(props.name)) this.name = props.name;
+    if (Boolean(props.email)) this.email = props.email;
+    if (Boolean(props.password)) this.password = props.password;
+    if (Boolean(props.address )) this.address = props.address;
+    this.profiles = unique(props.profiles || []);
   }
 
   static create(props: CreateProps): User {
-    User.assertName(props.name);
-    User.assertEmail(props.email);
+    assertFilled(props.name, UsersErrorMessages.nameRequired);
+    assertFilled(props.email, UsersErrorMessages.emailRequired);
     if (!props.password) {
       throw new ValidationError(UsersErrorMessages.passwordRequired);
     }
@@ -73,14 +74,15 @@ export class User extends Entity {
   public update(changes: UserChanges): UserChanges {
     const applied: UserChanges = {};
     if (changes.name !== undefined) {
-      User.assertName(changes.name);
+      assertFilled(changes.name, UsersErrorMessages.nameRequired);
       this.name = applied.name = changes.name;
     }
     if (changes.email !== undefined) {
-      User.assertEmail(changes.email);
+      assertFilled(changes.email, UsersErrorMessages.emailRequired);
       this.email = applied.email = changes.email;
     }
     if (changes.password !== undefined) {
+      assertFilled(changes.password, UsersErrorMessages.passwordRequired);
       this.password = applied.password = changes.password;
     }
 
@@ -88,23 +90,7 @@ export class User extends Entity {
   }
 
   public assignProfiles(profileIds: Identifier[]): Identifier[] {
-    this.profiles = User.uniqueIds(profileIds);
+    this.profiles = unique(profileIds);
     return this.profiles;
-  }
-
-  private static uniqueIds(ids: unknown[]): Identifier[] {
-    return [...new Set(ids.map(String))];
-  }
-
-  private static assertName(name: string): void {
-    if (!name?.trim()) {
-      throw new ValidationError(UsersErrorMessages.nameRequired);
-    }
-  }
-
-  private static assertEmail(email: string): void {
-    if (!email?.trim()) {
-      throw new ValidationError(UsersErrorMessages.emailRequired);
-    }
   }
 }

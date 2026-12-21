@@ -3,6 +3,7 @@ import { UseCase, Identifier } from '../../../../core/protocols';
 import { Result } from '../../../../core/protocols/repository';
 import { ContainerInstanceTokens } from '../../../../core/dependency-injection/tokens';
 import { ValidationError } from '../../../../core/errors';
+import { unique } from '../../../../core/helpers/collections';
 import { User } from '../entities';
 import { UserService } from '../services';
 import { UsersErrorMessages } from '../helpers/enums';
@@ -16,7 +17,7 @@ export class AssignProfiles implements UseCase<AssignProfiles.Input, AssignProfi
   ) {}
 
   async execute({ userId, profileIds }: AssignProfiles.Input): Promise<AssignProfiles.Output> {
-    const requested = [...new Set(profileIds)];
+    const requested = unique(profileIds);
     const found = new Set((await this.profileService.findByIds(requested)).map((profile) => profile.id));
     const unknown = requested.filter((id) => !found.has(id));
     if (unknown.length) {

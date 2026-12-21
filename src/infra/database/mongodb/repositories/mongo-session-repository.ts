@@ -15,7 +15,7 @@ export class MongoSessionRepository extends MongoRepository<Session> implements 
   protected toDomain(document: MongoResult<Session>): Result<Session> {
     const data = super.toDomain(document);
 
-    return data && Session.restore(data);
+    return data && Session.restore({ ...data, userId: data.userId && String(data.userId) });
   }
 
   async rotateToken(sessionId: Identifier, currentTokenHash: string, changes: SessionChanges): Promise<Result<Session> | null> {

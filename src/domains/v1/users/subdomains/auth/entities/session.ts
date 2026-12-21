@@ -9,7 +9,7 @@ type CreateProps = {
 
 type RestoreProps = {
   id?: Identifier;
-  userId?: unknown;
+  userId?: Identifier;
   tokenHash?: string;
   expiresAt?: Date;
   revokedAt?: Date;
@@ -36,7 +36,7 @@ export class Session extends Entity {
     if (props.id !== undefined) this.id = props.id;
     if (props.createdAt !== undefined) this.createdAt = props.createdAt;
     if (props.updatedAt !== undefined) this.updatedAt = props.updatedAt;
-    if (props.userId !== undefined) this.userId = String(props.userId);
+    if (props.userId !== undefined) this.userId = props.userId;
     if (props.tokenHash !== undefined) this.tokenHash = props.tokenHash;
     if (props.expiresAt !== undefined) this.expiresAt = props.expiresAt;
     if (props.revokedAt) this.revokedAt = props.revokedAt;
