@@ -1,10 +1,9 @@
 import express, { NextFunction, Request, Response } from 'express';
 import bodyParser from 'body-parser';
 import cors from "cors";
-import logger from '../config/logger';
-import { errorMiddleware } from '../../core/middlewares';
 import { expressMiddlewareAdapter } from '../adapters';
-import { HttpServer, Middleware } from '../../core/protocols';
+import { createExpressErrorMiddleware } from './express-error-middleware';
+import { HttpServer, Logger, Middleware } from '../../core/protocols';
 
 interface Link {
   href: string;
@@ -52,7 +51,7 @@ class ExpressServerAdapterHelpers {
 export class ExpressServerAdapter implements HttpServer {
   private readonly server: express.Express = express();
 
-  constructor() {
+  constructor(private readonly logger: Logger) {
     this.setupDefaultAppMiddlewares();
     this.setupResource();
   }
@@ -62,16 +61,16 @@ export class ExpressServerAdapter implements HttpServer {
     this.server.use(bodyParser.json());
     this.server.use(bodyParser.urlencoded({ extended: true }));
     this.server.use(async (request, _response, next) => {
-      logger.info(`REQUEST - [${new Date().toISOString()}] ${request.method} ${request.url}`);
+      this.logger.info(`REQUEST - [${new Date().toISOString()}] ${request.method} ${request.url}`);
 
       next();
     });
     this.server.use(async (request, response, next) => {
       response.on("finish", () => {
-        logger.info(
+        this.logger.info(
           `RESPONSE - [${new Date().toISOString()}] ${request.method} ${request.url} ${response.statusCode} ${response.statusMessage}`
         );
-        logger.info(`HEADERS`, response.getHeaders());
+        this.logger.info(`HEADERS`, response.getHeaders());
       });
       
       next();
@@ -93,7 +92,7 @@ export class ExpressServerAdapter implements HttpServer {
   }
 
   public setupErrorHandlers() {
-    this.server.use(errorMiddleware);
+    this.server.use(createExpressErrorMiddleware(this.logger));
   }
 
   public getServerInstance() {
@@ -159,7 +158,7 @@ export class ExpressServerAdapter implements HttpServer {
 
   public startServer(port: number) {
     this.server.listen(port, () => {
-      logger.info(`API online on port: ${port}`);
+      this.logger.info(`API online on port: ${port}`);
     });
   }
 }

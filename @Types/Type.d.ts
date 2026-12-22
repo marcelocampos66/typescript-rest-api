@@ -1,6 +1,6 @@
 type Payload = {
   id: string;
-  email: string;
+  sid: string;
 }
 
 type TokenPayload = jwt.JwtPayload;

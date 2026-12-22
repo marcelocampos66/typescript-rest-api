@@ -2,7 +2,7 @@ import { inject, injectable } from '../../core/dependency-injection';
 import { HttpClientInstanceTokens } from '../../core/dependency-injection/tokens';
 import { AxiosHttpClient } from '../http-clients';
 import { AddressLookupService, Address } from '../../data/protocols/external-services';
-import { NotFoundError } from '../../core/errors';
+import { ExternalServiceError, NotFoundError, ValidationError } from '../../core/errors';
 import { VIA_CEP_BASE_URL } from '../../application/config/env';
 
 type ViaCepAddress = {
@@ -32,7 +32,7 @@ export class ViaCepAddressLookupService implements AddressLookupService {
   }
 
   async findByCep(cep: string): Promise<Address> {
-    const { body } = await this.httpClient.get<ViaCepRawResponse>(`${VIA_CEP_BASE_URL}/${cep}/json/`);
+    const body = await this.fetchAddress(cep);
 
     if (body.erro) {
       throw new NotFoundError('CEP not found');
@@ -44,5 +44,18 @@ export class ViaCepAddressLookupService implements AddressLookupService {
       district: body.bairro,
       zipcode: body.cep,
     };
+  }
+
+  private async fetchAddress(cep: string): Promise<ViaCepRawResponse> {
+    try {
+      const { body } = await this.httpClient.get<ViaCepRawResponse>(`${VIA_CEP_BASE_URL}/${cep}/json/`);
+
+      return body;
+    } catch (error) {
+      if (error instanceof ExternalServiceError && error.upstreamStatus === 400) {
+        throw new ValidationError('Invalid CEP');
+      }
+      throw error;
+    }
   }
 }

@@ -1,15 +1,56 @@
-import { Identificator, Entity } from "./entity";
+import { Identifier, Entity } from "./entity";
 
-// export type Result<T> = T & { id: Identificator, createdAt: Date; updatedAt: Date };
+// export type Result<T> = T & { id: Identifier, createdAt: Date; updatedAt: Date };
 export type Result<T> = T & Entity;
 
-export type Filters<T> = { [K in keyof T]?: unknown } | unknown;
+type EntityFields<T> = {
+  [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: T[K];
+};
 
-export type Projection<T> = { [K in keyof T]?: boolean } | unknown;
+export type EntityField<T> = keyof EntityFields<T>;
 
-export type Populate =  unknown;
+export type ComparableFilter<V> = {
+  not?: V | null;
+  in?: readonly V[];
+  notIn?: readonly V[];
+  lt?: V;
+  lte?: V;
+  gt?: V;
+  gte?: V;
+};
 
-export type Sort<T> = { [K in keyof T]?: 'asc' | 'desc' | 1 | -1 | 'ascending' | 'descending' };
+export type StringFilter = ComparableFilter<string> & (
+  | { contains: string; mode?: 'insensitive' }
+  | { contains?: never; mode?: never }
+);
+
+export type BooleanFilter = {
+  not?: boolean | null;
+};
+
+export type ListFilter<E> = {
+  has?: E;
+  hasSome?: readonly E[];
+  hasEvery?: readonly E[];
+  isEmpty?: boolean;
+};
+
+export type FieldFilter<V> =
+  NonNullable<V> extends readonly (infer E)[] ? V | null | ListFilter<E>
+  : NonNullable<V> extends string ? V | null | StringFilter
+  : NonNullable<V> extends number | bigint | Date ? V | null | ComparableFilter<NonNullable<V>>
+  : NonNullable<V> extends boolean ? V | null | BooleanFilter
+  : V | null;
+
+export type Filters<T> = { [K in EntityField<T>]?: FieldFilter<T[K]> } & {
+  AND?: Filters<T> | readonly Filters<T>[];
+  OR?: readonly Filters<T>[];
+  NOT?: Filters<T> | readonly Filters<T>[];
+};
+
+export type SortOrder = 'asc' | 'desc' | 1 | -1 | 'ascending' | 'descending';
+
+export type Sort<T> = { [K in EntityField<T>]?: SortOrder };
 
 export type Page<T> = {
   data: T[];
@@ -25,46 +66,36 @@ export type PageRequest = {
   size: number;
 };
 
-export type FindByKey<T> = {
-  id: Identificator
-  options?: {
-    populate?: Populate;
-    select?: Projection<T>;
-    withDeleted?: boolean;
-  },
-}
+export type FieldSelection<T> =
+  | { select?: readonly EntityField<T>[]; omit?: never }
+  | { omit?: readonly EntityField<T>[]; select?: never };
 
-export type Find<T> = {
-  filters?: Filters<T>;
-  populate?: Populate;
-  select?: Projection<T>;
-  sort?: Sort<T>;
-  withDeleted?: boolean;
+export type QueryOptions<T> = FieldSelection<T> & {
+  includeDeleted?: boolean;
 };
 
-export type FindPaginated<T> = Find<T> & PageRequest;
+export type FindOptions<T> = QueryOptions<T> & {
+  sort?: Sort<T>;
+};
+
+export type WriteManyOptions = {
+  includeDeleted?: boolean;
+};
 
 export interface FindByIdRepository<T> {
-  findById(
-    id: Identificator,
-    options?: {
-      populate?: Populate;
-      select?: Projection<T>;
-      withDeleted?: boolean;
-    }
-  ): Promise<Result<T> | null>;
+  findById(id: Identifier, options?: QueryOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface ListRepository<T> {
-  list(args?: Find<T>): Promise<Result<T>[]>;
+  list(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T>[]>;
 }
 
 export interface PaginateRepository<T> {
-  paginate(findPaginated: FindPaginated<T>): Promise<Page<Result<T>>>;
+  paginate(filters: Filters<T>, page: PageRequest, options?: FindOptions<T>): Promise<Page<Result<T>>>;
 }
 
 export interface FindOneRepository<T> {
-  findOne(args?: Find<T>): Promise<Result<T> | null>;
+  findOne(filters?: Filters<T>, options?: FindOptions<T>): Promise<Result<T> | null>;
 }
 
 export interface CreateRepository<T> {
@@ -76,25 +107,39 @@ export interface CreateManyRepository<T> {
 }
 
 export interface UpdateRepository<T> {
-  update(
-    id: Identificator,
-    props: Partial<T>,
-    options?: {
-      populate?: Populate;
-      select?: Projection<T>;
-      withDeleted?: boolean;
-    }
-  ): Promise<Entity>;
+  update(id: Identifier, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T>>;
+}
+
+export interface UpdateOneRepository<T> {
+  updateOne(filters: Filters<T>, props: Partial<T>, options?: QueryOptions<T>): Promise<Result<T> | null>;
+}
+
+export interface UpdateManyRepository<T> {
+  updateMany(filters: Filters<T>, props: Partial<T>, options?: WriteManyOptions): Promise<number>;
 }
 
 export interface DisableRepository<T> {
-  disable(id: Identificator): Promise<Result<T> | null>;
+  disable(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface RestoreRepository<T> {
-  restore(id: Identificator): Promise<Result<T> | null>;
+  restore(id: Identifier): Promise<Result<T> | null>;
 }
 
 export interface DeleteRepository<T> {
-  delete(id: Identificator): Promise<Result<T> | null>;
+  delete(id: Identifier): Promise<Result<T> | null>;
 }
+
+export interface Repository<T>
+  extends FindByIdRepository<T>,
+    ListRepository<T>,
+    PaginateRepository<T>,
+    FindOneRepository<T>,
+    CreateRepository<T>,
+    CreateManyRepository<T>,
+    UpdateRepository<T>,
+    UpdateOneRepository<T>,
+    UpdateManyRepository<T>,
+    DisableRepository<T>,
+    RestoreRepository<T>,
+    DeleteRepository<T> {}

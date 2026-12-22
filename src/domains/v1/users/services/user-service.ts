@@ -1,49 +1,98 @@
-import 'dotenv/config';
 import { inject, injectable } from '../../../../core/dependency-injection';
-import { Cryptography } from '../../../../infra/cryptography';
+import { Identifier } from '../../../../core/protocols';
+import { Crypto } from '../../../../data/protocols/cryptography';
 import { UserRepository } from '../repositories';
-import { User } from '../entities';
+import { User, UserChanges } from '../entities';
 import {
   ContainerInstanceTokens,
   CryptographyContainerInstanceTokens,
 } from '../../../../core/dependency-injection/tokens';
 import { Service } from '../../../../core/base';
-import { ConflictError } from '../../../../core/errors';
+import { Result } from '../../../../core/protocols/repository';
+import { ConflictError, NotFoundError } from '../../../../core/errors';
 import { UsersErrorMessages } from '../helpers/enums';
-import { userDTO, userUpdateDTO } from '../DTOs';
 
 @injectable()
 export class UserService extends Service<User> {
-  private readonly crypto: Cryptography;
-  
+  private readonly crypto: Crypto;
+  private readonly userRepository: UserRepository;
+
   constructor(
     @inject(ContainerInstanceTokens.USER_REPOSITORY_V1) userRepository: UserRepository,
-    @inject(CryptographyContainerInstanceTokens.CRYPTO_HELPER) crypto: Cryptography,
+    @inject(CryptographyContainerInstanceTokens.CRYPTO_HELPER) crypto: Crypto,
   ) {
     super(userRepository);
+    this.userRepository = userRepository;
     this.crypto = crypto;
   }
 
-  public async createUser(userData: User) {
-    const { email, name, password } = userData;
-    const emailAlreadyRegistered = await this.repository.findOne({
-      filters: { email }
-    });
-    if (emailAlreadyRegistered) {
-      throw new ConflictError(UsersErrorMessages.emailAlreadyRegistered)
-    }
-
-    const hashedPassword = await this.crypto.encrypt(password);
-    const newUserData = userDTO({ email, name, password: hashedPassword });
-
-    return this.repository.create(newUserData);
+  public async findByEmail(email: string) {
+    return this.repository.findOne({ email });
   }
 
-  public async updateProfile(userId: string, newUserData: Partial<User>) {
-    const { password, email, ...rest } = newUserData;
-    const hashedPassword = await this.crypto.encrypt(password);
-    const updateUserData = userUpdateDTO({ ...rest, password: hashedPassword });
+  public async findByEmailWithPassword(email: string) {
+    return this.userRepository.findByEmailWithPassword(email);
+  }
 
-    await this.repository.update(userId, updateUserData);
+  public async hasUsersWithProfile(profileId: Identifier): Promise<boolean> {
+    return this.userRepository.hasUsersWithProfile(profileId);
+  }
+
+  public async assignProfileToUsersWithoutProfiles(profileId: Identifier): Promise<number> {
+    return this.repository.updateMany({ profiles: null }, { profiles: [profileId] });
+  }
+
+  public async register(user: User): Promise<Result<User>> {
+    await this.ensureEmailAvailable(user.email);
+
+    return this.repository.create(user);
+  }
+
+  public async updateUser(userId: Identifier, data: UserService.UpdateUserInput): Promise<void> {
+    const user = await this.findUser(userId);
+
+    if (data.email !== undefined && data.email !== user.email) {
+      await this.ensureEmailAvailable(data.email);
+    }
+
+    const changes: UserChanges = { name: data.name, email: data.email };
+    if (data.password !== undefined) {
+      changes.password = await this.crypto.encrypt(data.password);
+    }
+
+    const applied = user.update(changes);
+    if (Object.keys(applied).length) {
+      await this.repository.update(userId, applied);
+    }
+  }
+
+  public async assignProfiles(userId: Identifier, profileIds: Identifier[]): Promise<Result<User>> {
+    const user = await this.findUser(userId);
+    const profiles = user.assignProfiles(profileIds);
+
+    return this.repository.update(userId, { profiles });
+  }
+
+  private async findUser(userId: Identifier): Promise<Result<User>> {
+    const user = await super.findById(userId);
+    if (!user) {
+      throw new NotFoundError(UsersErrorMessages.notFound);
+    }
+
+    return user;
+  }
+
+  private async ensureEmailAvailable(email: string): Promise<void> {
+    if (await this.findByEmail(email)) {
+      throw new ConflictError(UsersErrorMessages.emailAlreadyRegistered);
+    }
+  }
+}
+
+declare namespace UserService {
+  type UpdateUserInput = {
+    name?: string;
+    email?: string;
+    password?: string;
   }
 }

@@ -1,6 +1,5 @@
-import { GenericError } from '../errors';
-import { httpResponse } from '../helpers/http';
-import { HttpStatusCode } from '../helpers/http';
+import { httpResponse, errorToHttpResponse } from '../helpers/http';
+import { AppError } from '../errors';
 import { HttpResponse } from '../protocols';
 
 export class Controller {
@@ -8,14 +7,11 @@ export class Controller {
     return httpResponse(status, body);
   }
 
-  protected async handleError(error: GenericError): Promise<HttpResponse> {
-    if (error.statusCode) {
-      return this.httpResponse(error.statusCode, { message: error.message })
+  protected async handleError(error: unknown): Promise<HttpResponse> {
+    if (error instanceof AppError) {
+      return errorToHttpResponse(error);
     }
 
-    return this.httpResponse(
-      HttpStatusCode.INTERNAL_SERVER_ERROR,
-      { message: error.message },
-    );
+    throw error;
   }
 }

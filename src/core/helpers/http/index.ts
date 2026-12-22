@@ -14,6 +14,7 @@ export enum HttpStatusCode {
   UNSUPPORTED_MEDIA_TYPE = 415,
   UNPROCESSABLE_ENTITY = 422,
   INTERNAL_SERVER_ERROR = 500,
+  BAD_GATEWAY = 502,
   SERVICE_UNAVAILABLE = 503
 }
 
@@ -22,7 +23,5 @@ export const httpResponse = (statusCode: number, body?: ResponseBody): HttpRespo
   body,
 });
 
-export const serverError = (error: Error): HttpResponse => ({
-  statusCode: HttpStatusCode.INTERNAL_SERVER_ERROR,
-  body: { error: error.message }
-});
+
+export * from './error-mapper';

@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 class ContextStorage<T = unknown> {
   private readonly storage: AsyncLocalStorage<T> = new AsyncLocalStorage();
 
-  public async store(state: T, callback?: () => void | Promise<void>): Promise<void> {
+  public store<R>(state: T, callback: () => R): R {
     return this.storage.run(state, callback);
   }
 

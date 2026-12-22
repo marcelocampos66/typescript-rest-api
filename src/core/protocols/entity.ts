@@ -1,7 +1,7 @@
-export type Identificator = string | number | unknown;
+export type Identifier = string;
 
 export class Entity {
-  public id?: Identificator;
+  public id?: Identifier;
   public createdAt?: Date;
   public updatedAt?: Date;
 }

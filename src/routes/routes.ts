@@ -1,10 +1,12 @@
 import { Express, Router as ExpressRouter } from 'express';
 import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { APP_NAME } from '../application/config/env';
 import { ExpressRouterAdapter } from '../application/adapters';
 import { container } from '../core/dependency-injection';
+import { DatabaseInstanceTokens } from '../core/dependency-injection/tokens';
 import { Routes } from '../core/base';
+import { TransactionHandler } from '../data/protocols/database';
 
 const deepReadDir = async (dirPath: string) => await Promise.all(
   (await readdir(dirPath, { withFileTypes: true })).map(async (dirent) => {
@@ -13,21 +15,25 @@ const deepReadDir = async (dirPath: string) => await Promise.all(
   }),
 )
 
+const isRoutesFile = (file: string) => file.split(sep).includes('routes') && !file.endsWith('.map');
+
 export default async (app: Express): Promise<void> => {
-  const expressRouter = ExpressRouter();
-  const router = new ExpressRouterAdapter(expressRouter);
-  const files = (await deepReadDir(join(__dirname, '../domains'))).flat(Number.POSITIVE_INFINITY);
-  await Promise.all(files.map(async (file: string) => {
-    const filePath = file.split('/');
-    const domainIndex = filePath.findIndex((folder) => folder === 'domains');
-    const version = filePath[domainIndex + 1]
+  const transactionHandler = container.getInstance<TransactionHandler>(DatabaseInstanceTokens.TRANSACTION_HANDLER);
+  const routersByVersion = new Map<string, ExpressRouterAdapter>();
 
-    app.use(`/${APP_NAME}/${version}`, expressRouter);
+  const files = (await deepReadDir(join(__dirname, '../domains'))).flat(Number.POSITIVE_INFINITY) as string[];
 
-    if (file.includes('routes') && !file.endsWith('.map')) {
-      const RoutesClass = (await import(file)).default;
+  for (const file of files.filter(isRoutesFile)) {
+    const filePath = file.split(sep);
+    const version = filePath[filePath.indexOf('domains') + 1];
 
-      container.getInstance<Routes>(RoutesClass).register(router);
+    if (!routersByVersion.has(version)) {
+      const expressRouter = ExpressRouter();
+      app.use(`/${APP_NAME}/${version}`, expressRouter);
+      routersByVersion.set(version, new ExpressRouterAdapter(expressRouter, transactionHandler));
     }
-  }))
+
+    const RoutesClass = (await import(file)).default;
+    container.getInstance<Routes>(RoutesClass).register(routersByVersion.get(version));
+  }
 }

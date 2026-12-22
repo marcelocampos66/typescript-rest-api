@@ -1,71 +1,43 @@
-import { Request, Response } from 'express';
-import crypto from 'node:crypto';
-import { HttpResponse, Controller } from '../../core/protocols';
+import { NextFunction, Request, Response } from 'express';
+import { HttpResponse, Controller, CacheOptions, RouteOptions } from '../../core/protocols';
 import contextStorage from '../../core/context/context-storage';
-import { AppTransactionHandler } from "../../infra/database/transaction-handler";
-import { ClientProviders } from '../../data/protocols/database';
-import { BadRequestError } from "../../core/errors";
+import { TransactionHandler } from '../../data/protocols/database';
+import { AuditAuthors } from '../../data/protocols/audit';
 
-export type CacheOptions = {
-  maxAge: number;
-  type: 'public' | 'private';
-  noCacheType?: 'no-store' | 'no-cache' | 'both';
-  revalidate?: "must-revalidate" | "proxy-revalidate" | "no-revalidate";
+class RollbackSignal {
+  constructor(public readonly httpResponse: HttpResponse) {}
 }
 
-type Options = {
-  transactional?: boolean;
-  clientProvider?: ClientProviders;
-  cache?: CacheOptions;
-}
+const CACHEABLE_METHODS = ['GET', 'HEAD'];
 
-function setCacheHeaders(response: Response, body: any, options: CacheOptions): boolean {
-  const {
-    maxAge,
-    type,
-    revalidate = 'no-revalidate',
-  } = options;
-
-  const bodyRaw = typeof body === 'object' ? JSON.stringify(body) : body;
-
-  if (bodyRaw) {
-    const hash = crypto.createHash('sha256').update(bodyRaw).digest('base64');
-
-    if (response.req.headers['if-none-match'] === hash) {
-      response.status(304).end(); // Not Modified
-      return true;
-    }
-
-    response.setHeader('ETag', hash);
+function buildCacheControl(options: CacheOptions): string {
+  if ('noStore' in options) {
+    return 'no-store';
   }
 
-  const revalidateFlag =
-    revalidate === 'no-revalidate' ? '' : `, ${revalidate}`;
+  const { scope, maxAge, noCache, mustRevalidate, proxyRevalidate } = options;
 
-  let noCacheFlag = '';
-
-  switch (options.noCacheType) {
-    case 'no-store':
-      noCacheFlag = ', no-store';
-      break;
-    case 'no-cache':
-      noCacheFlag = ', no-cache';
-      break;
-    case 'both':
-      noCacheFlag = ', no-store, no-cache';
-      break;
-  }
-
-  response.setHeader(
-    'Cache-Control',
-    `${type}, max-age=${maxAge}${revalidateFlag}${noCacheFlag}`
-  );
-
-  return false;
+  return [
+    scope,
+    maxAge !== undefined && `max-age=${maxAge}`,
+    noCache && 'no-cache',
+    mustRevalidate && 'must-revalidate',
+    proxyRevalidate && 'proxy-revalidate',
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
-export const expressRouteAdapter = (controller: Controller, options?: Options) => {
-  return async (request: Request, response: Response) => {
+export const expressRouteAdapter = (
+  controller: Controller,
+  options?: RouteOptions,
+  transactionHandler?: TransactionHandler,
+) => {
+  if (options?.transactional && !transactionHandler) {
+    throw new Error('A transactional route requires a TransactionHandler');
+  }
+
+  return async (request: Request, response: Response, next: NextFunction) => {
     const httpRequest = {
       auth: request.auth ? request.auth : {},
       path: request.path,
@@ -73,57 +45,42 @@ export const expressRouteAdapter = (controller: Controller, options?: Options) =
       ...request.params,
       ...request.query,
     };
-    let httpResponse: HttpResponse;
 
-    if (options?.transactional) {
-      if (!options.clientProvider) {
-        throw new BadRequestError('Missing client provider');
+    const execute = async (): Promise<HttpResponse> => {
+      const httpResponse = await controller(httpRequest);
+      if (options?.transactional && httpResponse.statusCode >= 400) {
+        throw new RollbackSignal(httpResponse);
       }
 
-      const transactionHandler = new AppTransactionHandler(options.clientProvider);
-      try {
-        await transactionHandler.startTransaction(async () => {
-          const session = transactionHandler.getTransactionSession();
-          await contextStorage.store({
-            ...(session && { session }),
-            audit: { user: httpRequest.auth ? httpRequest.auth.id : null } },
-            async () => {
-              httpResponse = await controller(httpRequest);
-              if (httpResponse.statusCode >= 400) {
-                await transactionHandler.endTransaction();
-              }
+      return httpResponse;
+    };
 
-              if (httpResponse.statusCode === 200 && options?.cache) {
-                const isCached = setCacheHeaders(response, httpResponse.body, options.cache);
-                if (isCached) return;
-              }
-
-              response.status(httpResponse.statusCode).json(httpResponse.body);
-            }
-          );
-        });
-
-        return;
-      } catch (error) {
-        throw error;
-      } finally {
-        await transactionHandler.endTransaction();
-      }
-    } else {
-      try {
-        await contextStorage.store({ audit: { user: httpRequest.auth ? httpRequest.auth.id : null } }, async () => {
-          httpResponse = await controller(httpRequest);
-
-          if (httpResponse.statusCode === 200 && options?.cache) {
-            const isCached = setCacheHeaders(response, httpResponse.body, options.cache);
-            if (isCached) return;
+    try {
+      const httpResponse = await contextStorage.store(
+        { audit: { user: httpRequest.auth?.id || AuditAuthors.ANONYMOUS } },
+        async () => {
+          if (!options?.transactional) {
+            return execute();
           }
 
-          response.status(httpResponse.statusCode).json(httpResponse.body);
-        });
-      } catch (error) {
-        throw error;
+          try {
+            return await transactionHandler.run(execute);
+          } catch (error) {
+            if (error instanceof RollbackSignal) {
+              return error.httpResponse;
+            }
+            throw error;
+          }
+        },
+      );
+
+      if (options?.cache && httpResponse.statusCode === 200 && CACHEABLE_METHODS.includes(request.method)) {
+        response.setHeader('Cache-Control', buildCacheControl(options.cache));
       }
+
+      response.status(httpResponse.statusCode).json(httpResponse.body);
+    } catch (error) {
+      next(error);
     }
   };
 };
