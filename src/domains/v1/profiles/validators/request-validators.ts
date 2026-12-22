@@ -6,11 +6,13 @@ const profileIdParams = z.object({
   profileId: z.string().length(24),
 });
 
+export const paginateProfilesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(100).default(10),
+});
+
 export const listProfilesRequestSchema = z.object({
-  query: z.object({
-    page: z.coerce.number(),
-    size: z.coerce.number(),
-  })
+  query: paginateProfilesQuerySchema
 });
 
 export const profileIdRequestSchema = z.object({

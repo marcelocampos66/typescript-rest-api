@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from 'express';
-import crypto from 'node:crypto';
 import { HttpResponse, Controller, CacheOptions, RouteOptions } from '../../core/protocols';
 import contextStorage from '../../core/context/context-storage';
 import { TransactionHandler } from '../../data/protocols/database';
@@ -9,49 +8,24 @@ class RollbackSignal {
   constructor(public readonly httpResponse: HttpResponse) {}
 }
 
-function setCacheHeaders(response: Response, body: any, options: CacheOptions): boolean {
-  const {
-    maxAge,
-    type,
-    revalidate = 'no-revalidate',
-  } = options;
+const CACHEABLE_METHODS = ['GET', 'HEAD'];
 
-  const bodyRaw = typeof body === 'object' ? JSON.stringify(body) : body;
-
-  if (bodyRaw) {
-    const hash = crypto.createHash('sha256').update(bodyRaw).digest('base64');
-
-    if (response.req.headers['if-none-match'] === hash) {
-      response.status(304).end(); // Not Modified
-      return true;
-    }
-
-    response.setHeader('ETag', hash);
+function buildCacheControl(options: CacheOptions): string {
+  if ('noStore' in options) {
+    return 'no-store';
   }
 
-  const revalidateFlag =
-    revalidate === 'no-revalidate' ? '' : `, ${revalidate}`;
+  const { scope, maxAge, noCache, mustRevalidate, proxyRevalidate } = options;
 
-  let noCacheFlag = '';
-
-  switch (options.noCacheType) {
-    case 'no-store':
-      noCacheFlag = ', no-store';
-      break;
-    case 'no-cache':
-      noCacheFlag = ', no-cache';
-      break;
-    case 'both':
-      noCacheFlag = ', no-store, no-cache';
-      break;
-  }
-
-  response.setHeader(
-    'Cache-Control',
-    `${type}, max-age=${maxAge}${revalidateFlag}${noCacheFlag}`
-  );
-
-  return false;
+  return [
+    scope,
+    maxAge !== undefined && `max-age=${maxAge}`,
+    noCache && 'no-cache',
+    mustRevalidate && 'must-revalidate',
+    proxyRevalidate && 'proxy-revalidate',
+  ]
+    .filter(Boolean)
+    .join(', ');
 }
 
 export const expressRouteAdapter = (
@@ -100,9 +74,8 @@ export const expressRouteAdapter = (
         },
       );
 
-      if (httpResponse.statusCode === 200 && options?.cache) {
-        const isCached = setCacheHeaders(response, httpResponse.body, options.cache);
-        if (isCached) return;
+      if (options?.cache && httpResponse.statusCode === 200 && CACHEABLE_METHODS.includes(request.method)) {
+        response.setHeader('Cache-Control', buildCacheControl(options.cache));
       }
 
       response.status(httpResponse.statusCode).json(httpResponse.body);

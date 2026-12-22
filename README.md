@@ -65,7 +65,7 @@ Prefixo: `/{APP_NAME}/v1` (ex.: `/rest-api/v1`). "Permissão" indica o que o per
 | `POST` | `/auth/logout-all` | Encerra todas as sessões do usuário | token |
 | `POST` | `/users/sign-up` | Cadastro público (recebe o perfil `default`) | público |
 | `POST` | `/users` | Criação de usuário (transacional; recebe o perfil `default`) | `users:create` |
-| `GET` | `/users` | Listagem paginada de usuários (cache privado) | `users:read` |
+| `GET` | `/users` | Listagem paginada de usuários (cache privado, revalidado a cada request via ETag) | `users:read` |
 | `GET` | `/users/:userId` | Busca de usuário por ID | `users:read` |
 | `PUT` | `/users/profile` | Atualiza os dados do próprio usuário (nome, e-mail, senha) | token |
 | `PUT` | `/users/:userId/profiles` | Define os perfis de permissão do usuário | `users:assign-profile` |
@@ -76,6 +76,9 @@ Prefixo: `/{APP_NAME}/v1` (ex.: `/rest-api/v1`). "Permissão" indica o que o per
 | `POST` | `/profiles` | Criação de perfil | `profiles:create` |
 | `PUT` | `/profiles/:profileId` | Atualização de perfil | `profiles:update` |
 | `DELETE` | `/profiles/:profileId` | Desativação de perfil (recusada se estiver em uso) | `profiles:delete` |
+
+As listagens paginadas aceitam `page` (padrão `1`) e `size` (padrão `10`, máximo `100`) na query string; ambos
+são opcionais e precisam ser inteiros positivos.
 
 ## Autenticação e sessões
 

@@ -1,12 +1,15 @@
 import { Controller } from './controller';
 import { Middleware } from './middleware';
 
-export type CacheOptions = {
-  maxAge: number;
-  type: 'public' | 'private';
-  noCacheType?: 'no-store' | 'no-cache' | 'both';
-  revalidate?: 'must-revalidate' | 'proxy-revalidate' | 'no-revalidate';
-}
+export type CacheOptions =
+  | { noStore: true }
+  | {
+      scope: 'public' | 'private';
+      maxAge?: number;
+      noCache?: boolean;
+      mustRevalidate?: boolean;
+      proxyRevalidate?: boolean;
+    };
 
 export type RouteOptions = {
   transactional?: boolean;

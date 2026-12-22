@@ -61,9 +61,8 @@ export class UsersRoutes extends Routes {
       controller: this.controller.listUsers,
       options: {
         cache: {
-          maxAge: 60,
-          type: 'private',
-          revalidate: 'no-revalidate',
+          scope: 'private',
+          noCache: true,
         },
       },
     };
